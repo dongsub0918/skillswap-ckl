@@ -1,0 +1,16 @@
+{
+  "name": "skillswap",
+  "private": true,
+  "description": "Hyper-local barter economy: trade micro-services for time-credits.",
+  "scripts": {
+    "postinstall": "npm --prefix mobile install",
+    "start": "npm --prefix mobile start",
+    "web": "npm --prefix mobile run web",
+    "verify": "npm --prefix mobile run verify",
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "deploy:rules": "firebase deploy --only firestore"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.37.0"
+  }
+}

@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// SkillSwap — Spark plan, no Cloud Functions, so these rules ARE the server.
+// Phase 0 baseline: signed-in reads, owner-only writes on users/posts.
+// trades + ledger rules (escrow math, mandatory ratings) land in Phase 2/3 —
+// see README "Data model" and "Trust model".
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isSelf(uid);
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    // Locked until Phase 2.
+    match /trades/{tradeId} { allow read, write: if false; }
+    match /ledger/{entryId} { allow read, write: if false; }
+  }
+}

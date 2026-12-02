@@ -1,0 +1,20 @@
+# Personal / AI working files (not shared via git)
+CLAUDE.md
+claude.md
+dev-docs/
+
+# deps & env
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Firebase
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+emulator-data/
+service-account*.json
+
+.DS_Store
