@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // SkillSwap — Spark plan, no Cloud Functions, so these rules ARE the server.
-// Phase 0 baseline: signed-in reads, owner-only writes on users/posts.
+// Phase 0 baseline: signed-in reads, owner-only writes on users/posts,
+// Diamond+ board creation.
 // trades + ledger rules (escrow math, mandatory ratings) land in Phase 2/3 —
 // see README "Data model" and "Trust model".
 service cloud.firestore {
@@ -12,6 +13,20 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
       allow create, update: if isSelf(uid);
+    }
+
+    // Diamond+ (mmr >= 2000) may create a TOPIC board. City boards are seed-only. Doc ID is the name's slug,
+    // so `create` on an existing ID fails → names are unique.
+    // TODO Phase 1: allow the postCount/lastPostAt bump alongside post creates.
+    match /boards/{boardId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.mmr >= 2000
+        && request.resource.data.kind == 'topic'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 30;
     }
 
     match /posts/{postId} {

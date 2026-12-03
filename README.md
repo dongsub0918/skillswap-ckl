@@ -28,7 +28,8 @@ Every member's **tier** (Bronze → Challenger) is public. It comes from the rat
 ## The pitch in 30 seconds
 
 - **Problem:** Neighbors have skills and needs, but no low-friction, cash-free way to trade them. Pure 1:1 barter rarely works: the person who fixes your bike probably doesn't want Spanish lessons.
-- **Solution:** A time-credit board. Provide a service and earn credits; spend them later on anyone's service. Each trade has its own price, which the two sides negotiate.
+- **Solution:** Reddit-style **boards**, both **topic boards** (*Bike & Repairs*) and **city boards** (*Ann Arbor*), where neighbors post services they offer or need, priced in time-credits. Every post carries a city the author types in, so "what's near me?" is one tap away. The app never reads your location. Provide a service and earn credits; spend them later on anyone's service. Each trade has its own price, which the two sides negotiate.
+- **Privacy by design:** no phone numbers, no emails, no location tracking. Public posts show only a city. **Exact meeting spots are shared only in a private in-app chat** between the two people in a trade. Only those two can read it (enforced on the server), and every chat opens with a safety disclaimer.
 - **Hook:** Reputation is a game. Mandatory two-way ratings feed an MMR that places every member in a public tier: **Bronze, Silver, Gold, Platinum, Emerald, Diamond, Master, Grandmaster, Challenger**. Higher tiers get more trust and more privileges.
 
 ---
@@ -39,21 +40,23 @@ One exact click-through that hits every selling point. **Keep this path working 
 
 **Setup on stage:** two clients side by side on the shared screen:
 - **Left:** iOS Simulator (or phone mirror) logged in as **Maya**, a Silver member at **1,090 MMR**, 50 short of Gold.
-- **Right:** a web browser (`npm run web`) logged in as **Jonah**, a Diamond bike mechanic.
+- **Right:** a web browser (`npm run web`) logged in as **Jonah**, a Diamond bike mechanic, with the **Ann Arbor** city board open.
 
 | # | Who | Action | Selling point shown |
 |---|-----|--------|---------------------|
-| 1 | Maya | Launch the app. Login is pre-filled, so it takes **one tap** to reach the Board. | No wasted time; straight to the "Aha!" |
-| 2 | Maya | Scroll the Board: posts carry colored **tier badges** and **credit prices**. Maya's balance (**5 credits**) is in the header. | Lively local economy; reputation at a glance |
-| 3 | Maya | Filter by **Repairs**. Open Jonah's *"Bike tune-up: 2 credits"* (Diamond badge). | Discovery; tier means trust |
-| 4 | Maya | Tap **Make offer**, propose **1 credit**. | Buyer-driven pricing |
-| 5 | Jonah | The offer **appears live** on the right screen. He **counters at 2**. | Realtime (Firestore `onSnapshot`) |
-| 6 | Maya | Accepts. Balance shows **3 available · 2 in escrow**. | Escrow protects both sides |
-| 7 | Both | Each taps **Mark done**. Jonah's balance rises by 2. | Credits really move |
-| 8 | Both | A **rating sheet blocks the screen**. It can't be dismissed. Both rate 5★. | Mandatory two-way ratings |
-| 9 | Maya | Jonah's 5★ pushes her MMR to 1,140, and a **tier-up celebration** plays: Silver → **Gold**. | Gamification payoff |
-| 10 | Maya | Open **Profile**: tier badge, MMR progress bar, *"Gold perk unlocked: 3 posts/day"*, trade history. | Why tiers matter |
-| 11 | Maya | Back on the Board, create a post *"Spanish conversation practice: 1 credit"*. It appears on Jonah's screen instantly. | Full CRUD loop closes |
+| 1 | Maya | Launch the app. Login is pre-filled, so it takes **one tap** to reach **Boards**. | No wasted time; straight to the "Aha!" |
+| 2 | Maya | Her home city board, **Ann Arbor**, is pinned at the top. Below it are **Cities** (*Ypsilanti*, *Detroit*, …) and **Topics** (*Tech Help*, *Languages*, *Bike & Repairs*, …), each with a post count and latest activity. Maya's balance (**5 credits**) is in the header. | Lively, local economy |
+| 3 | Maya | Type **"bike"** in the board search and open **Bike & Repairs** (posts from all cities). Tap **Location**, type **"Ann"**, and pick **Ann Arbor** from the suggestions. The feed narrows to it. Posts carry colored **tier badges** and **credit prices**. Open Jonah's *"Bike tune-up: 2 credits · Ann Arbor"* (Diamond badge). | Topic + place in one flow; tier means trust |
+| 4 | Maya | Tap **Message Jonah**. The chat opens with the 🔒 **safety disclaimer** at the top. She types *"Hi! Is Saturday morning OK?"* | Private in-app chat: no phone number or email |
+| 5 | Jonah | His **Inbox** tab badge lights up **live**. He opens the thread and replies *"Sure, after 10. Meet at the bike rack outside Kerrytown Market?"* | Realtime; the exact meeting spot is shared privately, never on the public post |
+| 6 | Both | In the chat, Maya taps **Make offer → 1 credit**, and an **offer card** appears on both screens. Jonah taps **Counter → 2** on the card. | Negotiation lives in the conversation; the buyer decides |
+| 7 | Maya | Taps **Accept** on the counter card. A card reads *"2 credits in escrow"*, and her balance shows **3 available · 2 in escrow**. | Escrow protects both sides |
+| 8 | Both | Each taps **Mark done** in the chat. Jonah's balance rises by 2. | Credits really move |
+| 9 | Both | A **rating sheet blocks the screen**. It can't be dismissed. Both rate 5★. | Mandatory two-way ratings |
+| 10 | Maya | Jonah's 5★ pushes her MMR to 1,140, and a **tier-up celebration** plays: Silver → **Gold**. | Gamification payoff |
+| 11 | Maya | Open **Profile**: tier badge, MMR progress bar, *"Gold perk unlocked: 3 posts/day"*, credit history. | Why tiers matter |
+| 12 | Maya | Open the **Languages** board and create a post *"Spanish conversation practice: 1 credit"*. The city field is pre-filled with her home city, **Ann Arbor**. It appears instantly in Jonah's **Ann Arbor** city board. | Full CRUD loop; topic posts feed city boards |
+| 13 | Both | Maya's **Create board** button shows a lock: *"Unlocks at Diamond."* Jonah (Diamond) taps it, types **"Cargo Bikes"**, and the new board appears in Maya's list live. | Community-built boards; a perk worth climbing for |
 
 Seed data must make every step above work from a fresh `npm run seed`.
 
@@ -68,38 +71,103 @@ Seed data must make every step above work from a fresh `npm run seed`.
 - Balances can never go negative. Credits are held in **escrow** while a trade is in progress.
 - Every credit movement writes a **ledger** entry (grant, escrow, release, refund), which becomes the trade history on the profile.
 
-### The Board (the one CRUD surface)
+### Boards (Reddit-style)
 
-A single feed of **posts**. There are two kinds:
+The app is organized as **many boards**, like subreddits. There are two kinds:
+
+| Kind | Examples | Shows | Created by |
+|---|---|---|---|
+| **Topic board** | *Bike & Repairs*, *Languages*, *Home Cooking* | Posts made in that board, from every city | Seeded, plus any **Diamond+** member |
+| **City board** | *Ann Arbor*, *Ypsilanti*, *Detroit* | **Every post tagged with that city**, from any board | Seeded only (a fixed list) |
+
+- **Why boards instead of post search:** browsing a board is a single cheap query. Keyword search over every post is expensive in Firestore, which has no built-in full-text search, and a keyword often isn't enough to pin down an interest. A board is a curated interest you can return to.
+- **Search covers boards, not posts.** The Boards tab has a search bar that matches **board names** (both kinds) by prefix, ignoring case. Boards are few, so this stays cheap.
+- **Diamond+ members can create topic boards.** The only input is the **name** (3–30 characters). The board's ID is a slug of its name (`cargo-bikes`), so names are unique by construction: creating an existing name fails.
+- **City boards are not user-creatable.** This prevents duplicates like *"Ann Arbr"* and keeps the city list clean.
+- In v1, boards can't be renamed or deleted, which keeps slugs and links stable. Moderation is future work.
+
+**Seed boards:**
+
+- **Cities** (a demo sample of Southeast Michigan cities): Ann Arbor, Ypsilanti, Saline, Chelsea, Novi, Livonia, Dearborn, Detroit.
+- **Topics:** Tech Help, Languages, Bike & Repairs, Home Cooking, Tutoring, Errands, Music, Pets.
+
+### Posts (the CRUD inside a board)
+
+Each board holds a feed of **posts**. There are two kinds:
 
 | Kind | Meaning | Author is the… |
 |------|---------|----------------|
 | **Offer** | "I can do X for N credits" | seller |
 | **Request** | "I need X, will pay N credits" | buyer |
 
-Each post has a title, description, category (Tech, Language, Repairs, Food, Tutoring, Errands, Other), price, neighborhood, and author snapshot (name and tier). Authors can create, read, update, and delete their own posts. The number of posts you can create per day depends on your tier.
+Each post is made in exactly one board. It has a title, description, price, **location**, and author snapshot (name and tier). The board replaces the idea of a "category". Authors can create, read, update, and delete their own posts. Within a board, posts can be sorted by newest or by author tier. The number of posts you can create per day (across all boards) depends on your tier.
 
-### Trades: offer → escrow → done → rate
+### Hyper-local by design
 
-Anyone can start a trade on someone else's post. Prices are proposed by **either side**; whether to pay a given price is always the **buyer's** call.
+"Hyper-local" is half the pitch, so every post carries a city. The app **never accesses device location**: users **type** their city, both when posting and when searching. If someone lies about their city, they're the one who loses out, because their post shows up in front of people who can't reach them.
+
+**Location on a post.** When posting, the author picks one of three options:
+
+| Option | Shown on the post | Appears in city boards / the location filter? |
+|---|---|---|
+| **City** | The city name, e.g. *"Ann Arbor"* | Yes, for that city |
+| **Remote** | A **"Remote"** label: the service can be done online or over the phone | Yes, when the buyer leaves *"Include remote"* on |
+| **Don't disclose** | Nothing | No (it still appears in its topic board) |
+
+- The city field is **pre-filled with the author's home city** (from their profile), if they've set one. They can type a different one.
+- A post made **directly in a city board** is automatically tagged with that city.
+- **The city list is demo-scoped.** It only covers the cities the demo needs. A real launch would seed every US city (e.g. from Census place data), and nothing else in the design changes.
+
+**Finding things near you.** There's one search model, boards, used in two ways:
+
+1. **"What's offered in my city?"** Open your **city board**, e.g. *Ann Arbor*. It lists every Ann Arbor post across all topics. If your profile has a **home city**, that board is pinned to the top of the Boards tab.
+2. **"Who fixes bikes near me?"** Open a **topic board**, e.g. *Bike & Repairs*, tap **Location**, and type a city. The feed narrows to posts tagged with that city, plus Remote posts if *"Include remote"* is on.
+
+**City autocomplete.** The city field (both when posting and when filtering) suggests cities from the city-board list as you type, by name prefix: "Ann" → *Ann Arbor*. Your home city is listed first. Picking from the list keeps spellings consistent, so every Ann Arbor post lands in the same city board.
+
+**Why this approach:**
+
+- **No privacy risk:** no location permission, no GPS, no map pins. A city name is all that's ever known, and only if the user typed it.
+- **One search model:** "near me" is just a city, which is just a board or a filter on a board.
+- **Simple to build:** no location or map libraries, no API keys, no geo-queries. It's a city field on each post and equality queries on it.
+
+### Trades: chat → offer → escrow → done → rate
+
+Every trade **is** a chat thread. Tapping **Message** on someone else's post opens (or reopens) the one thread between you and that post's author. Prices are proposed by **either side**; whether to pay a given price is always the **buyer's** call.
 
 ```
- proposed ⇄ countered ──accept──▶ accepted (buyer's credits → escrow)
-     │           │                    │
-     └──cancel───┴──────▶ cancelled ◀─┘ (refund if escrowed)
-                                      │ both "Mark done"
-                                      ▼
-                                 completed (escrow → seller)
-                                      │ both ratings submitted
-                                      ▼
-                                   closed
+ inquiry ──offer──▶ proposed ⇄ countered ──accept──▶ accepted (buyer's credits → escrow)
+    │                   │           │                    │
+    └──────cancel───────┴───────────┴──────▶ cancelled ◀─┘ (refund if escrowed)
+                                                         │ both "Mark done"
+                                                         ▼
+                                                    completed (escrow → seller)
+                                                         │ both ratings submitted
+                                                         ▼
+                                                      closed
 ```
 
-- **proposed / countered:** offers go back and forth. Each offer is stored in the trade's `offers` history.
+- **inquiry:** just chatting. No price is on the table yet.
+- **proposed / countered:** offers go back and forth. Each offer is stored in the trade's `offers` history **and** shown as an offer card in the chat.
 - **accepted:** the buyer's credits move into escrow atomically (Firestore transaction).
 - **completed:** after **both** sides mark done, the credits are released to the seller.
 - **Mandatory ratings:** once a trade is `completed`, each side gets a **blocking rating sheet** on next app focus. Until they rate, they **cannot create posts or start/accept trades**.
 - **cancelled:** either side can cancel before anyone has marked done. Escrowed credits are refunded.
+
+### Chat (inside every trade)
+
+Members need to talk, to agree on a time and place and to ask questions, without handing out phone numbers or email addresses.
+
+- **One thread per post per interested member.** The trade's ID is `{postId}_{interestedUid}`, so tapping **Message** again always reopens the same thread.
+- **Text and trade actions share one timeline.** Offers, counters, acceptance, Mark done and cancellation appear as **cards** in the chat, and the action buttons live on those cards. The conversation is the trade room.
+- **Safety disclaimer.** When a thread is created, its **first message** is a system notice pinned at the top, which both people see:
+  > 🔒 **This chat is saved and may be reviewed for privacy and safety purposes.** Share only what's needed to complete your swap, such as a meeting spot and time. Don't share passwords, financial details, or other unnecessary personal information.
+
+  This is accurate: messages are stored in Firestore and can be reviewed by the project admins.
+- **Where exact locations belong.** Public posts show only a city. A precise meeting spot is shared here, privately, between the two people in the trade, and only when they choose to.
+- **Inbox tab:** all your threads, newest activity first, each with the post title, the other member's tier badge, a last-message preview, the trade status, and an **unread badge**.
+- **After a trade ends** (closed or cancelled), the thread stays readable but can't take new messages.
+- **No push notifications** in v1: they need a custom app build and notification setup. The Inbox tab badge updates live while the app is open.
 
 ### Ratings → MMR → Tier
 
@@ -122,35 +190,45 @@ Anyone can start a trade on someone else's post. Prices are proposed by **either
 
 ### Why a good tier matters
 
-1. **Public trust signal:** the tier badge is on every post, offer, and profile. Buyers can sort and filter by tier.
+1. **Public trust signal:** the tier badge is on every post, chat, offer, and profile. Buyers can sort and filter by tier.
 2. **Privileges** (initial proposal; tune freely):
 
-| Perk | Bronze | Silver | Gold | Plat | Emerald | Diamond | Master | GM | Challenger |
-|------|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Posts per day | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | ∞ |
-| Max price per post (credits) | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | ∞ |
-| "Featured" pin on Board | | | | | | ✓ | ✓ | ✓ | ✓ |
+| Tier | Posts per day | Max price per post (credits) | Can create boards |
+|------|:-:|:-:|:-:|
+| Bronze | 1 | 2 | |
+| Silver | 2 | 3 | |
+| Gold | 3 | 4 | |
+| Platinum | 4 | 5 | |
+| Emerald | 5 | 6 | |
+| Diamond | 6 | 8 | ✓ |
+| Master | 8 | 10 | ✓ |
+| Grandmaster | 10 | 12 | ✓ |
+| Challenger | ∞ | ∞ | ✓ |
 
-The price cap is the more interesting perk: an unproven account can't list a 20-credit service, which limits scams, and a high tier is how you earn the right to charge more.
+- **Price cap:** an unproven account can't list a 20-credit service, which limits scams. A high tier is how you earn the right to charge more.
+- **Topic board creation (Diamond+):** high-tier members shape the topics the community gathers around. Gating it also keeps the board list from filling with spam.
 
 ---
 
 ## Screens
 
-**Minimum structure: the Board plus the Profile.** Everything else is built on top of those two.
+**Three tabs: Boards, Inbox, Profile.** Everything else is built on top of those three.
 
 | Route (`mobile/src/app/…`) | Screen | Notes |
 |---|---|---|
 | `login.tsx` | Login | Pre-filled demo credentials; skipped when a session already exists |
-| `(tabs)/index.tsx` | **Board** | Feed, category filter, tier sort, credit balance in header, FAB to create |
-| `(tabs)/profile.tsx` | **Profile** (me) | Tier badge, MMR progress bar, perks, balance and escrow, *My trades*, ledger |
-| `post/new.tsx`, `post/[id]/edit.tsx` | Post form | Enforces the tier's daily-post and price caps |
-| `post/[id].tsx` | Post detail | Author card with tier; **Make offer** |
-| `trade/[id].tsx` | Trade room | Offer history, counter/accept/cancel, Mark done, escrow status |
+| `(tabs)/index.tsx` | **Boards** | Home city pinned on top, then **Cities** and **Topics** sections. Board search (name prefix), sorted by recent activity, credit balance in header, **Create board** FAB (locked below Diamond) |
+| `board/new.tsx` | Create topic board | A single name field; Diamond+ only |
+| `board/[boardId].tsx` | Board feed | Topic board: posts + **Location** filter (city autocomplete, *Include remote* toggle). City board: every post tagged with that city. Newest/tier sort; FAB to post here |
+| `(tabs)/inbox.tsx` | **Inbox** | Chat threads, newest first: post title, the other member + tier badge, last message, trade status, unread badge. The tab icon shows the total unread count |
+| `(tabs)/profile.tsx` | **Profile** (me) | Tier badge, MMR progress bar, perks, balance and escrow, home city, credit history (ledger) |
+| `post/new.tsx?boardId=…`, `post/[id]/edit.tsx` | Post form | Location picker (City with autocomplete, pre-filled with home city / Remote / Don't disclose). Enforces the tier's daily-post and price caps |
+| `post/[id].tsx` | Post detail | Author card with tier; **Message {author}** opens or reopens the chat |
+| `trade/[id].tsx` | **Chat / trade room** | Disclaimer pinned at top; text messages + offer/status cards with Accept/Counter/Cancel/Mark done; header shows price, status, escrow |
 | `rate/[tradeId].tsx` | Rating sheet | Modal, **not dismissible** |
 | `user/[uid].tsx` | Public profile | Tier, rating average, recent reviews, active posts |
 
-Trades are reached from a post, from *My trades* on the Profile, and from a badge on the Profile tab. There is no third tab, which keeps the app at "a board + a profile".
+Chats are reached from a post (**Message**) or from the **Inbox** tab.
 
 ---
 
@@ -166,6 +244,7 @@ Chosen to match the patterns we already used in SI 669 (see the sibling projects
 | UI kit | **React Native Paper** (Material 3) + Material Design Icons | Week-10 starter |
 | Backend | **Firebase JS SDK 13**: Auth (email/password) + Cloud Firestore | Week-7 `firebase-intro` |
 | Realtime | Firestore `onSnapshot` subscriptions, cleaned up in `useEffect` | Week-7 `firebase-intro` |
+| Chat | **Cloud Firestore**: `trades/{tradeId}/messages` subcollection + `onSnapshot`. No WebSocket code, no chat server, no third-party chat SDK | Week-7 `firebase-intro` (realtime message board) |
 | Server logic | **None (Spark plan).** Firestore transactions on the client + **Security Rules** as the enforcement layer | Week-7 `firebase-intro` |
 | State | React state + small hooks around subscriptions (no Redux) | Week-7 |
 | Local dev backend | **Firebase Emulator Suite** (Auth + Firestore) via `firebase-tools` | — |
@@ -179,6 +258,54 @@ Chosen to match the patterns we already used in SI 669 (see the sibling projects
 - **Flat documents** stamped with `authorId` and `serverTimestamp()`. The document `id` is mapped into UI objects.
 - **`firestore.rules` and `firebase.json` live in the repo** and are deployed with the CLI.
 - **Tests mock Firebase**: no network, and no `.env` needed in CI.
+
+### How realtime chat works (no WebSockets to write)
+
+Firestore's SDK already keeps **one persistent connection** to Google's servers per app and **pushes changes** down it to every active `onSnapshot` listener. Chat is the Week-7 message board pattern, limited to two people.
+
+**Send** is one batch: add the message and update the thread preview the Inbox reads.
+
+```ts
+const batch = writeBatch(db);
+batch.set(doc(collection(db, 'trades', tradeId, 'messages')), {
+  senderId: uid, type: 'text', text, createdAt: serverTimestamp(),
+});
+batch.update(doc(db, 'trades', tradeId), {
+  lastMessage: { text, senderId: uid, at: serverTimestamp() },
+});
+await batch.commit();
+```
+
+**Receive** is one subscription:
+
+```ts
+const q = query(
+  collection(db, 'trades', tradeId, 'messages'),
+  orderBy('createdAt', 'desc'),
+  limit(50),
+);
+return onSnapshot(q, (snap) =>
+  setMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+);
+```
+
+**What we get for free:**
+
+- **Messages appear instantly for the sender:** the SDK shows the message before the server confirms it, then quietly confirms it.
+- **Offline queueing:** messages sent without a connection go out when it returns.
+- **Server-enforced privacy:** a security rule allows only the trade's two `participants` to read or write its messages.
+
+**Offer cards are messages too,** with `type` set to `offer`, `counter`, `accept`, `done`, `cancel`, or `disclaimer`. The chat screen renders each type differently.
+
+**Unread counts** compare `trade.lastMessage.at` with `trade.lastReadAt[uid]`, which is updated whenever the thread is open.
+
+**Cost:** the free Spark plan allows 50k reads and 20k writes per day, far more than a demo needs.
+
+**Considered and skipped:**
+
+- **Firebase Realtime Database:** slightly lower latency, but a second database with separate rules.
+- **Socket.io:** needs a hosted server, which breaks our "no server" setup.
+- **Stream or Sendbird:** separate paid services, overkill for a demo.
 
 ---
 
@@ -199,15 +326,15 @@ skillswap-ckl/
     ├── AGENTS.md              ← Expo's agent guidance (version-pinned docs)
     └── src/
         ├── app/               ← routes only (expo-router)
-        ├── components/        ← TierBadge, PostCard, CreditPill, RatingStars, …
-        ├── domain/            ← pure TS: tiers/MMR, trade state machine, perks
+        ├── components/        ← TierBadge, PostCard, CreditPill, RatingStars, ChatBubble, OfferCard, …
+        ├── domain/            ← pure TS: tiers/MMR, perks, board slugs, trade state machine
         ├── services/          ← the only Firebase importers
-        ├── hooks/             ← useCurrentUser, usePosts, useTrade, …
+        ├── hooks/             ← useCurrentUser, usePosts, useTrade, useMessages, useInbox, …
         ├── lib/firebase.ts    ← app/auth/db init
         └── theme/             ← Paper theme (large type for presenting)
 ```
 
-Not committed (gitignored): `CLAUDE.md` (AI assistant instructions) and `dev-docs/` (internal TODO and decision log).
+Not committed (gitignored): `CLAUDE.md` (AI assistant instructions).
 
 ---
 
@@ -256,7 +383,7 @@ npm run verify       # lint + typecheck + tests
 
 ### 5. Seed demo data *(Phase 1, not built yet)*
 
-`npm run seed` will create the demo personas (Maya, Jonah, Priya, …), posts, and one finished trade history so the Board looks alive. It will run against the emulator by default and against the real project with `--prod` (needs a service-account JSON, which is gitignored).
+`npm run seed` will create the demo personas (Maya, Jonah, Priya, …), the 8 city boards and 8 topic boards, ~25 posts spread across cities (mostly Ann Arbor and Ypsilanti, plus a few Remote), and one finished trade history so the app looks alive. It will run against the emulator by default and against the real project with `--prod` (needs a service-account JSON, which is gitignored).
 
 ---
 
@@ -264,7 +391,8 @@ npm run verify       # lint + typecheck + tests
 
 ```ts
 users/{uid}
-  displayName, photoURL?, bio, neighborhood, skills: string[]
+  displayName, photoURL?, bio, skills: string[]
+  homeCityId: string | null  // optional; pins that city board to the top
   credits: number            // available balance (int ≥ 0)
   escrowed: number           // held in open trades (display only)
   mmr: number                // tier is DERIVED from this, never stored
@@ -273,31 +401,53 @@ users/{uid}
   postsToday: { day: 'YYYY-MM-DD', count: number }
   createdAt
 
-posts/{postId}
+boards/{slug}                // e.g. "bike-repairs", "ann-arbor"; doc ID = slug → names are unique
+  kind: 'topic' | 'city'
+  name: string               // 3–30 chars, as typed
+  nameLower: string          // for prefix search
+  createdBy: uid | 'system'
+  postCount: number          // incremented in the same batch as a post create
+  lastPostAt: Timestamp      // sorts the Boards list by activity
+  createdAt
+
+posts/{postId}               // top-level (not a subcollection) so "my posts" and
+                             // cross-board features stay single-collection queries
+  boardId, boardName         // the board it was posted in; boardName is a display snapshot
+  cityId: string | null      // city board slug, 'remote', or null (not disclosed)
+  cityName: string | null    // display snapshot ("Ann Arbor", "Remote")
   kind: 'offer' | 'request'
-  title, description, category, neighborhood
+  title, description
   price: number              // int credits, ≤ author's tier cap
   authorId, authorName, authorMmr   // snapshot for the feed; refreshed on profile change
   status: 'open' | 'closed'
   createdAt, updatedAt
 
-trades/{tradeId}
+trades/{postId}_{interestedUid}   // one chat thread per post per interested member
   postId, postTitle
   sellerId, buyerId, participants: [sellerId, buyerId]
-  status: 'proposed' | 'countered' | 'accepted' | 'completed' | 'closed' | 'cancelled'
-  price: number              // current offer on the table
-  lastOfferBy: uid
+  status: 'inquiry' | 'proposed' | 'countered' | 'accepted' | 'completed' | 'closed' | 'cancelled'
+  price: number | null       // current offer on the table (null during inquiry)
+  lastOfferBy: uid | null
+  lastMessage: { text, senderId, at }   // Inbox preview + sort key
+  lastReadAt: { [uid]: Timestamp }      // unread = lastMessage.at > lastReadAt[me]
   offers: { by, price, at }[]
   sellerDone, buyerDone: boolean
   ratings: { [uid]: { stars: 1-5, comment?, at } }
   createdAt, updatedAt
+
+trades/{tradeId}/messages/{messageId}
+  senderId: uid | 'system'
+  type: 'disclaimer' | 'text' | 'offer' | 'counter' | 'accept' | 'done' | 'cancel'
+  text?: string              // for 'text' (≤ 1000 chars)
+  price?: number             // for 'offer' / 'counter' / 'accept'
+  createdAt
 
 ledger/{entryId}
   uid, tradeId?, kind: 'grant' | 'escrow' | 'release' | 'refund'
   amount: number (signed), balanceAfter, createdAt
 ```
 
-Required composite indexes (added to `firestore.indexes.json` as queries land): `posts(status, createdAt desc)`, `posts(status, category, createdAt desc)`, `trades(participants array-contains, updatedAt desc)`, `ledger(uid, createdAt desc)`.
+Required composite indexes (added to `firestore.indexes.json` as queries land): `posts(boardId, status, createdAt desc)` (topic board feed), `posts(cityId, status, createdAt desc)` (city board feed), `posts(boardId, cityId, status, createdAt desc)` (topic board + location filter; `cityId in [city, 'remote']` when *Include remote* is on), `posts(authorId, createdAt desc)`, `boards(lastPostAt desc)` (single-field, automatic), `trades(participants array-contains, lastMessage.at desc)` (Inbox), `messages(createdAt desc)` (single-field, automatic), `ledger(uid, createdAt desc)`.
 
 ---
 
@@ -312,6 +462,10 @@ We chose **not** to use Cloud Functions, which require the paid Blaze plan. All 
 | Ratings are one per side per trade | `trade.ratings[auth.uid]` may only be created, never changed, and only when status is `completed` |
 | MMR changes match the stars | The counterparty's `mmr` may change by exactly `(stars − 3) × 25` in the same batch as the rating |
 | Tier caps | `post.price ≤ cap(tier(author.mmr))`; the daily post counter is checked with `get()` on the author's user doc |
+| Topic board creation is Diamond+ | `boards` create allowed only if `kind == 'topic'`, `get(users/auth.uid).mmr ≥ 2000`, the board doesn't already exist, and the name is 3–30 characters. City boards come only from the seed script. No update/delete except the `postCount` / `lastPostAt` bump that accompanies a post create |
+| Posts carry a valid city | `cityId` must be `null`, `'remote'`, or an existing city board |
+| Chats are private to the two participants | `trades/{id}/messages` read/create only if `auth.uid in get(trades/{id}).participants`; `senderId == auth.uid` (except the `disclaimer` written with the thread); messages are never updated or deleted; no new messages once the trade is `closed`/`cancelled` |
+| Every thread starts with the disclaimer | Creating a trade must be batched with its `disclaimer` message (`existsAfter` check) |
 
 This is good enough for a prototype and a credible answer to "can't users just give themselves credits?". The domain math in `mobile/src/domain/` is pure TypeScript, so moving it into Cloud Functions later is a copy-paste job.
 
@@ -319,14 +473,12 @@ This is good enough for a prototype and a credible answer to "can't users just g
 
 ## Roadmap
 
-The detailed task checklist lives in `dev-docs/TODO.md` (gitignored). At a high level:
-
 | Phase | Goal | Done when |
 |---|---|---|
 | **0. Setup** ✅ | Monorepo, Expo app, Firebase config, docs | `npm run verify` passes |
-| **1. Board + Profile** | Auth with pre-filled login, users, post CRUD, realtime feed, seed script | Steps 1–3 and 11 of the Golden Path work |
-| **2. Trades + Escrow** | Offer/counter/accept/cancel, escrow, Mark done, ledger, hardened rules | Steps 4–7 work across two clients |
-| **3. Ratings + Tiers** | Blocking rating sheet, MMR updates, tier badges, perks, tier-up celebration | The whole Golden Path works |
+| **1. Boards + Profile** | Auth with pre-filled login, users, topic and city boards, board search, post CRUD with location picker, city autocomplete, location filter, realtime feeds, seed script | Steps 1–3 and 12 of the Golden Path work |
+| **2. Chat + Trades + Escrow** | Inbox tab, chat thread with disclaimer, unread badges, offer/counter/accept/cancel cards, escrow, Mark done, ledger, hardened rules | Steps 4–8 work across two clients |
+| **3. Ratings + Tiers** | Blocking rating sheet, MMR updates, tier badges, perks (incl. Diamond+ board creation), tier-up celebration | The whole Golden Path works |
 | **4. Demo polish** | Seed data tuned to the script, large-type pass, empty/loading states, rehearsal | A cold run of the script succeeds 3× in a row |
 | **5. Stretch** | Pick 1–3 from below | — |
 
@@ -337,18 +489,19 @@ The detailed task checklist lives in `dev-docs/TODO.md` (gitignored). At a high 
 These are ordered by novelty per hour of effort. Several reuse modules from earlier in the course.
 
 1. **Perfect Swap matcher:** detects when A offers what B requests *and* B offers what A requests, then shows a "Perfect swap: 0 net credits" banner. This is the true-barter moment.
-2. **AI fair-price hint** (Week-8 AI integration): "Similar posts in your area go for 2 credits." It can also tidy up a rough post description. *(Uses a client-side API key, so it is acceptable for the demo only.)*
-3. **Map view** of nearby posts (Week-8 maps): "hyper-local" made visible.
-4. **Voice-to-post** (Week-9 voice-to-text): say "I can fix bikes Saturday for two credits" and get a filled-in form.
-5. **QR handshake:** scanning the other person's QR code is how you "Mark done" in person, which is a strong anti-fraud story.
-6. **Neighborhood leaderboard:** make **Challenger** relative, so it covers only the top 10 members by MMR.
-7. **Photos on posts** (Week-8 camera).
+2. **AI fair-price hint** (Week-8 AI integration): "Similar posts in Ann Arbor go for 2 credits." It can also tidy up a rough post description. *(Uses a client-side API key, so it is acceptable for the demo only.)*
+3. **Voice-to-post** (Week-9 voice-to-text): say "I can fix bikes Saturday for two credits" and get a filled-in form.
+4. **QR handshake:** scanning the other person's QR code is how you "Mark done" in person, which is a strong anti-fraud story.
+5. **City leaderboards:** top members per city board, and make **Challenger** relative, so it covers only the top 10 members by MMR.
+6. **Photos on posts** (Week-8 camera).
+
+*Maps were considered and dropped on purpose: pins leak where people live. See [Hyper-local by design](#hyper-local-by-design).*
 
 ---
 
 ## Presentation guidelines
 
 - **Design for the back of the room:** body text ≥ 16 pt, titles ≥ 26 pt, high-contrast colors, and tier badges that are big and colored. Check the app on a projector-size zoom before demo day.
-- **No dead air:** the login is one tap, and the seed data makes the Board look busy on first open.
-- **Two screens, one story:** the realtime offer and counter between Maya and Jonah is the moment that sells the demo, so rehearse it.
+- **No dead air:** the login is one tap, and the seed data makes the Boards list and its feeds look busy on first open.
+- **Two screens, one story:** the live chat and haggling between Maya and Jonah is the moment that sells the demo, so rehearse it. Point out the disclaimer and that the meeting spot never appears on a public post.
 - **Rehearse from cold:** reset the seed data, run the Golden Path, and repeat.

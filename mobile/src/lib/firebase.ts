@@ -15,6 +15,6 @@ const firebaseConfig = {
 };
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-// TODO: persist sessions across reloads with AsyncStorage (see dev-docs/TODO.md).
+// TODO: persist sessions across reloads with AsyncStorage.
 export const auth = getAuth(app);
 export const db = getFirestore(app);

@@ -9,9 +9,18 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Board',
+          title: 'Boards',
           tabBarIcon: ({ color, size }) => (
-            <MaterialDesignIcons name="view-dashboard-outline" color={color} size={size} />
+            <MaterialDesignIcons name="forum-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="inbox"
+        options={{
+          title: 'Inbox',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialDesignIcons name="message-text-outline" color={color} size={size} />
           ),
         }}
       />

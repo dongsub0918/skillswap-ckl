@@ -1,15 +1,18 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Searchbar, Text } from 'react-native-paper';
+import { useState } from 'react';
 
-export default function BoardScreen() {
+export default function BoardsScreen() {
+  const [query, setQuery] = useState('');
   return (
     <View style={styles.container}>
-      <Text variant="headlineMedium">Neighborhood Board</Text>
-      <Text variant="bodyLarge">Posts will live here. See dev-docs/TODO.md.</Text>
+      <Text variant="headlineMedium">Boards</Text>
+      <Searchbar placeholder="Search boards" value={query} onChangeText={setQuery} />
+      <Text variant="bodyLarge">Board list will live here..</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 8 },
+  container: { flex: 1, padding: 16, gap: 12 },
 });
