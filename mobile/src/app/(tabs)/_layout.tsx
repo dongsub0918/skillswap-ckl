@@ -1,38 +1,17 @@
-import MaterialDesignIcons from '@react-native-vector-icons/material-design-icons';
 import { Tabs } from 'expo-router';
-import { useTheme } from 'react-native-paper';
+
+import { BottomTabs } from '@/components/BoardsTabBar';
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
-  return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Boards',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialDesignIcons name="forum-outline" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="inbox"
-        options={{
-          title: 'Inbox',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialDesignIcons name="message-text-outline" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialDesignIcons name="account-circle-outline" color={color} size={size} />
-          ),
-        }}
-      />
-    </Tabs>
-  );
+  return <Tabs screenOptions={{ headerShown: false }}
+    tabBar={({ state, emitter, navigateToTab }) => <BottomTabs activeTab={state.routes[state.index].name} onSelect={name => {
+      const route = state.routes.find(item => item.name === name);
+      if (!route) return;
+      const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (!event.defaultPrevented && state.routes[state.index].key !== route.key) navigateToTab(route.key);
+    }} />}>
+    <Tabs.Screen name="boards" options={{ title: 'Boards' }} />
+    <Tabs.Screen name="inbox" options={{ title: 'Inbox' }} />
+    <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+  </Tabs>;
 }
