@@ -3,13 +3,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from 'react-native';
 import { Button, Field, Header, Screen, ui } from '@/components/PrototypeUI';
 import { useDemo } from '@/demo/DemoState';
+import { perksForMmr } from '@/domain/tiers';
 
 export default function SuggestBoardScreen() {
   const params = useLocalSearchParams<{ name?: string }>();
   const demo = useDemo();
   const [name, setName] = useState(params.name ?? '');
   const [sent, setSent] = useState(false);
-  const canCreate = demo.mmr >= 2000;
+  const canCreate = perksForMmr(demo.mmr).canCreateBoards;
   const id = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const duplicate = demo.boards.some(board => board.id === id || board.name.toLowerCase() === name.trim().toLowerCase()) || demo.suggestions.includes(id);
   return <Screen header={<Header title={canCreate ? 'New topic board' : 'Suggest a board'} back />}>
