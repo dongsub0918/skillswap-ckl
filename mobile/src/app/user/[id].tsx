@@ -6,20 +6,20 @@ import { BoardsTabBar } from '@/components/BoardsTabBar';
 import { Icon } from '@/components/Icon';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, Button, color, Header, Screen, TierBadge, ui } from '@/components/PrototypeUI';
-import { profileReviews } from '@/state/models';
+import { useReviews } from '@/hooks/useReviews';
 import { useApp } from '@/state/AppState';
 
 export default function PublicProfile() {
   const { id, postId } = useLocalSearchParams<{ id: string; postId?: string }>();
   const app = useApp();
   const [opening, setOpening] = useState(false);
+  const { value: reviews } = useReviews(id ?? null);
   const person = app.people[id];
   if (!person) return <Screen header={<Header title="Profile unavailable" back />} />;
 
   const mmr = person.mmr;
   const posts = app.posts.filter(post => post.author === id);
   const messagePost = posts.find(post => post.id === postId) ?? posts[0];
-  const reviews = profileReviews[id] ?? [];
   const location = id === app.me ? app.homeCity : person.city;
   const memberDetails = [location, person.joined && `Member since ${person.joined}`].filter(Boolean).join(' · ');
 
@@ -52,20 +52,22 @@ export default function PublicProfile() {
     {posts.length ? posts.map(post => <PostCard key={post.id} post={post} />) :
       <Text style={styles.copy}>No active posts yet.</Text>}
     <Text accessibilityRole="header" style={styles.sectionTitle}>Reviews</Text>
-    {reviews.length ? reviews.map(review =>
-      <View key={review.author} style={styles.review}>
+    {reviews.length ? reviews.map(review => {
+      const reviewer = app.person(review.reviewerId);
+      return <View key={review.id} style={styles.review}>
         <View style={ui.split}>
           <View style={ui.row}>
-            <Avatar name={review.author} size={28} />
-            <Text style={styles.reviewer}>{review.author}</Text><TierBadge mmr={review.mmr} />
+            <Avatar name={reviewer.name} size={28} />
+            <Text style={styles.reviewer}>{reviewer.name}</Text><TierBadge mmr={reviewer.mmr} />
           </View>
           <View style={styles.stars} accessible accessibilityLabel={`${review.stars} out of 5 stars`}>
             {Array.from({ length: review.stars }, (_, index) => <Icon key={index} name="star" size={12} tint={color.gold} />)}
           </View>
         </View>
-        <Text style={styles.copy}>{review.text}</Text>
-      </View>
-    ) : <Text style={styles.copy}>No reviews yet.</Text>}
+        {!!review.comment && <Text style={styles.copy}>{review.comment}</Text>}
+        <Text style={styles.reviewTrade}>{review.postTitle}</Text>
+      </View>;
+    }) : <Text style={styles.copy}>No reviews yet.</Text>}
   </Screen>;
 }
 
@@ -93,5 +95,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.white, boxShadow: '0 1px 2px #0000000d' },
   reviewer: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20, color: color.ink },
   stars: { flexDirection: 'row' },
+  reviewTrade: { fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 18, color: color.muted },
   buttonLabel: { fontFamily: 'Inter_600SemiBold', fontWeight: 'normal' },
 });

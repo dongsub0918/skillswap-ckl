@@ -13,7 +13,8 @@ export type TradeState = {
   buyerId: string;
   sellerDone: boolean;
   buyerDone: boolean;
-  ratings: Record<string, { stars: number; comment?: string }>;
+  /** Keyed by the rater's uid. mmrBefore/mmrAfter are the rated person's MMR around this rating. */
+  ratings: Record<string, { stars: number; comment?: string; mmrBefore?: number; mmrAfter?: number }>;
 };
 
 /** One thread per post per interested member: `{postId}_{interestedUid}`. */

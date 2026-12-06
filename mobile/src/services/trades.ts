@@ -37,7 +37,7 @@ export type Message = {
 
 export type LedgerEntry = {
   id: string;
-  kind: 'grant' | 'escrow' | 'release' | 'refund';
+  kind: 'escrow' | 'release' | 'refund';
   amount: number;
   postTitle: string | null;
   counterpartId: string | null;
@@ -90,7 +90,7 @@ export function subscribeLedger(uid: string, onChange: (entries: LedgerEntry[]) 
     const data = dataOf(item);
     return {
       id: item.id,
-      kind: (data.kind as LedgerEntry['kind']) ?? 'grant',
+      kind: (data.kind as LedgerEntry['kind']) ?? 'release',
       amount: Number(data.amount ?? 0),
       postTitle: (data.postTitle as string | null) ?? null,
       counterpartId: (data.counterpartId as string | null) ?? null,
@@ -207,7 +207,10 @@ export function cancelTrade(tradeId: string, me: string): Promise<void> {
   });
 }
 
-/** Rates the other person once, after completion. Their MMR moves by (stars − 3) × 25. */
+/**
+ * Rates the other person once, after completion. Their MMR moves by (stars − 3) × 25.
+ * Also publishes the rating as a review on their profile.
+ */
 export function rateTrade(tradeId: string, me: string, stars: number, comment: string): Promise<void> {
   return runTransaction(db, async transaction => {
     const trade = await readTrade(transaction, tradeId);
@@ -215,9 +218,14 @@ export function rateTrade(tradeId: string, me: string, stars: number, comment: s
     if (trade.ratings[me]) throw new Error('You already rated this trade.');
     const otherId = otherParticipant(trade, me);
     const other = await transaction.get(userRef(otherId));
-    transaction.update(tradeRef(tradeId), { [`ratings.${me}`]: { stars, comment, at: serverTimestamp() }, updatedAt: serverTimestamp() });
-    transaction.update(userRef(otherId), {
-      mmr: applyRating(Number(other.get('mmr') ?? 0), stars), ratingSum: increment(stars), ratingCount: increment(1),
+    const mmrBefore = Number(other.get('mmr') ?? 0);
+    const mmrAfter = applyRating(mmrBefore, stars);
+    transaction.update(tradeRef(tradeId), {
+      [`ratings.${me}`]: { stars, comment, mmrBefore, mmrAfter, at: serverTimestamp() }, updatedAt: serverTimestamp(),
+    });
+    transaction.update(userRef(otherId), { mmr: mmrAfter, ratingSum: increment(stars), ratingCount: increment(1) });
+    transaction.set(doc(db, 'reviews', `${tradeId}_${me}`), {
+      subjectId: otherId, reviewerId: me, stars, comment, postTitle: trade.postTitle, tradeId, createdAt: serverTimestamp(),
     });
   });
 }
