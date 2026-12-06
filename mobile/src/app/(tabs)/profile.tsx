@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Avatar, Button, color, Header, Screen, TierBadge, ui } from '@/components/PrototypeUI';
 import { PostCard } from '@/components/PostCard';
 import { useDemo } from '@/demo/DemoState';
@@ -10,17 +9,12 @@ import { perksForMmr, tierForMmr, tierProgress } from '@/domain/tiers';
 
 export default function ProfileScreen() {
   const demo = useDemo();
-  const [showMenu, setShowMenu] = useState(false);
   const tier = tierForMmr(demo.mmr);
   const perks = perksForMmr(demo.mmr);
   const { next, fraction } = tierProgress(demo.mmr);
   const name = people[demo.me].name;
   const posts = demo.posts.filter(post => post.author === demo.me);
-  return <Screen tab header={<Header title="Profile" right={
-    <Pressable accessibilityRole="button" accessibilityLabel="Profile options" accessibilityState={{ expanded: showMenu }}
-      hitSlop={10} onPress={() => setShowMenu(current => !current)}><Icon name="more" tint={color.muted} /></Pressable>
-  } />}>
-    {showMenu && <Button label="Demo login" secondary onPress={() => { setShowMenu(false); router.push('/login'); }} />}
+  return <Screen tab header={<Header title="Profile" />}>
     <View style={ui.row}><Avatar name={name} size={60} />
       <View><View style={ui.row}><Text style={ui.heading}>{name}</Text><TierBadge mmr={demo.mmr} /></View>
         <View style={ui.row}><Icon name="pin" size={14} tint={color.muted} /><Text style={ui.small}>Home city: {demo.homeCity}</Text></View></View>
