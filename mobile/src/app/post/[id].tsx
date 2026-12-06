@@ -2,18 +2,19 @@ import { BoardsTabBar } from '@/components/BoardsTabBar';
 import { Icon } from '@/components/Icon';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Avatar, BackButton, Button, color, Header, Pill, Screen, TierBadge, ui } from '@/components/PrototypeUI';
-import { credits, people } from '@/demo/data';
+import { credits } from '@/demo/data';
 import { useDemo } from '@/demo/DemoState';
 
 export default function PostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const demo = useDemo();
   const [confirm, setConfirm] = useState(false);
+  const [opening, setOpening] = useState(false);
   const post = demo.posts.find(item => item.id === id);
   if (!post) return <Screen header={<Header title="Post unavailable" back />} />;
-  const author = people[post.author];
+  const author = demo.person(post.author);
   const own = post.author === demo.me;
   const request = post.kind === 'Request';
 
@@ -25,11 +26,13 @@ export default function PostDetail() {
     <Button label="Edit post" onPress={() => router.push({ pathname: '/post/new', params: { edit: id } })} />
     <Button label={confirm ? 'Confirm delete' : 'Delete post'} secondary onPress={() => {
       if (!confirm) setConfirm(true);
-      else { demo.deletePost(id); router.replace('/(tabs)/profile'); }
+      else { void demo.deletePost(id); router.replace('/(tabs)/profile'); }
     }} />
-  </> : <Button label={request ? 'Offer to help' : `Message ${author.name}`} onPress={() => {
-    if (!demo.trades[id]) demo.updateTrade(id, { price: post.price });
-    router.push({ pathname: '/trade/[id]', params: { id } });
+  </> : <Button label={request ? 'Offer to help' : `Message ${author.name}`} disabled={opening} onPress={() => {
+    setOpening(true);
+    demo.openTrade(id).then(tradeId => router.push({ pathname: '/trade/[id]', params: { id: tradeId } }))
+      .catch((reason: Error) => Alert.alert('Couldn’t open the chat', reason.message))
+      .finally(() => setOpening(false));
   }} />}>
     <Pill label={post.kind} background={request ? color.yellow : color.mint} foreground={request ? color.ink : color.teal} />
     <Text accessibilityRole="header" style={[ui.title, { fontFamily: 'Inter_600SemiBold', fontWeight: 'normal', fontSize: 24 }]}>{post.title}</Text>
@@ -43,7 +46,7 @@ export default function PostDetail() {
     <Text style={ui.text}>{post.description}</Text>
     <Pressable accessibilityRole="button" style={[ui.card, ui.row]} onPress={() => router.push({ pathname: '/user/[id]', params: { id: post.author, postId: post.id } })}>
       <Avatar name={author.name} />
-      <View style={ui.grow}><View style={ui.row}><Text style={ui.label}>{author.name}</Text><TierBadge mmr={own ? demo.mmr : author.mmr} /></View>
+      <View style={ui.grow}><View style={ui.row}><Text style={ui.label}>{author.name}</Text><TierBadge mmr={author.mmr} /></View>
         <View style={ui.row}><Icon name="star" size={14} tint={color.gold} /><Text style={ui.small}>{author.rating} · {author.swaps} swaps</Text></View></View>
       <Text style={ui.link}>View profile</Text><Icon name="right" size={14} />
     </Pressable>

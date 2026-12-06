@@ -4,7 +4,6 @@ import { Text, View } from 'react-native';
 import { Avatar, Button, color, Header, Screen, TierBadge, ui } from '@/components/PrototypeUI';
 import { PostCard } from '@/components/PostCard';
 import { useDemo } from '@/demo/DemoState';
-import { people } from '@/demo/data';
 import { perksForMmr, tierForMmr, tierProgress } from '@/domain/tiers';
 
 export default function ProfileScreen() {
@@ -12,7 +11,7 @@ export default function ProfileScreen() {
   const tier = tierForMmr(demo.mmr);
   const perks = perksForMmr(demo.mmr);
   const { next, fraction } = tierProgress(demo.mmr);
-  const name = people[demo.me].name;
+  const name = demo.person(demo.me).name;
   const posts = demo.posts.filter(post => post.author === demo.me);
   return <Screen tab header={<Header title="Profile" />}>
     <View style={ui.row}><Avatar name={name} size={60} />
@@ -37,8 +36,8 @@ export default function ProfileScreen() {
     {posts.map(post => <PostCard key={post.id} post={post} />)}
     <Text style={ui.heading}>Credit history</Text>
     <View style={[ui.card, { padding: 0, gap: 0 }]}>
-      {[...demo.history, { title: 'Starter grant', post: 'Welcome to SkillSwap', amount: 5 }].map(entry =>
-        <View key={entry.title + entry.post} style={[ui.split, { padding: 12 }, entry.amount !== 5 && ui.line]}>
+      {demo.history.map((entry, index) =>
+        <View key={entry.id} style={[ui.split, { padding: 12 }, index > 0 && ui.line]}>
           <View style={ui.grow}><Text style={ui.label}>{entry.title}</Text><Text style={ui.small}>{entry.post}</Text></View>
           <Text style={[ui.label, { color: entry.amount > 0 ? color.teal : color.red }]}>{entry.amount > 0 ? '+' : ''}{entry.amount}</Text>
         </View>)}

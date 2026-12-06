@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Field, Header, Screen, TierBadge, ui } from '@/components/PrototypeUI';
-import { cities, credits, type Post } from '@/demo/data';
+import { credits, type Post } from '@/demo/data';
 import { useDemo } from '@/demo/DemoState';
 import { perksForMmr } from '@/domain/tiers';
 
@@ -19,17 +19,22 @@ export default function PostForm() {
   const [price, setPrice] = useState(existing?.price ?? 1);
   const [location, setLocation] = useState(existing?.location ?? demo.homeCity);
   const [cityQuery, setCityQuery] = useState(existing?.location ?? demo.homeCity);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { maxPrice: cap, postsPerDay } = perksForMmr(demo.mmr);
   const locationIcons: Record<string, IconName> = { Remote: 'globe', Private: 'eyeoff' };
   const remaining = Math.max(0, postsPerDay - demo.posts.filter(post => post.author === demo.me).length);
 
   return <Screen header={<Header title={existing ? 'Edit post' : 'New post'} back />} footer={<>
-    <Button label={existing ? 'Save changes' : 'Post'} disabled={!title.trim() || !description.trim() || price > cap || (!existing && !remaining)}
+    <Button label={existing ? 'Save changes' : 'Post'} disabled={!title.trim() || !description.trim() || price > cap || (!existing && !remaining) || saving}
       onPress={() => {
-        const id = existing?.id ?? `${demo.me}-${Date.now()}`;
-        demo.savePost({ id, topic: board, kind, title: title.trim(), description: description.trim(), price, location, author: demo.me });
-        router.replace({ pathname: '/post/[id]', params: { id } });
+        setSaving(true);
+        setError(null);
+        demo.savePost({ topic: board, kind, title: title.trim(), description: description.trim(), price, location }, existing?.id).then(
+          id => router.replace({ pathname: '/post/[id]', params: { id } }),
+          (reason: Error) => { setError(reason.message); setSaving(false); });
       }} />
+    {error && <Text style={[ui.small, { textAlign: 'center' }]}>Couldn’t save: {error}</Text>}
     {!existing && <Text style={[ui.small, { textAlign: 'center' }]}>{remaining} of {postsPerDay} posts left today</Text>}
   </>}>
     <Text style={ui.small}>Topic</Text>
@@ -55,7 +60,7 @@ export default function PostForm() {
     </View>
     {location !== 'Remote' && location !== 'Private' && <>
       <Field label="Choose another city" value={cityQuery} onChangeText={setCityQuery} />
-      {cities.filter(city => city !== location && city.toLowerCase().startsWith(cityQuery.trim().toLowerCase())).map(city =>
+      {demo.cities.filter(city => city !== location && city.toLowerCase().startsWith(cityQuery.trim().toLowerCase())).map(city =>
         <Pressable accessibilityRole="button" key={city} onPress={() => { setLocation(city); setCityQuery(city); }}><Text style={ui.link}>{city}</Text></Pressable>)}
     </>}
   </Screen>;
