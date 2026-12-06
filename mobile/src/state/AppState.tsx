@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Text, View } from 'react-native';
 
 import { isIconName } from '@/components/Icon';
+import { perksForMmr, postsLeftToday } from '@/domain/tiers';
 import { otherParticipant, relativeAge, viewFor, type TradeView } from '@/domain/trade';
 import { useCommunity } from '@/hooks/useCommunity';
 import { signInAsPersona } from '@/services/auth';
@@ -31,7 +32,6 @@ function useAppState(uid: string) {
   const [cityChoice, setCity] = useState<string | null>(null);
   const [remote, setRemote] = useState(true);
   const [typedHomeCity, setTypedHomeCity] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
 
   const cityBoards = useMemo(() => community.boards.filter(board => board.kind === 'city')
     .sort((a, b) => a.name.localeCompare(b.name)), [community.boards]);
@@ -86,8 +86,9 @@ function useAppState(uid: string) {
     .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0))
     .map(entry => {
       const name = entry.counterpartId ? people[entry.counterpartId]?.name ?? 'a member' : '';
-      const title = { grant: 'Starter grant', escrow: `Paid ${name}`, release: `Earned from ${name}`, refund: `Refund from ${name}` }[entry.kind];
-      return { id: entry.id, title, post: entry.postTitle ?? 'Welcome to SkillSwap', amount: entry.amount };
+      const title = { escrow: `Paid ${name}`, release: `Earned from ${name}`, refund: `Refund from ${name}` }[entry.kind];
+      const when = entry.createdAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return { id: entry.id, title, post: [entry.postTitle, when].filter(Boolean).join(' · '), amount: entry.amount };
     }), [community.ledger, people]);
 
   function postsForBoard(boardId: string) {
@@ -147,6 +148,9 @@ function useAppState(uid: string) {
     available: meUser?.credits ?? 0,
     held: meUser?.escrowed ?? 0,
     history,
+    /** How many more posts the tier's daily cap allows today. */
+    postsLeftToday: postsLeftToday(community.posts.filter(post => post.authorId === uid).map(post => post.createdAt),
+      perksForMmr(meUser?.mmr ?? 0).postsPerDay),
     trades,
     tradeFor: (id: string) => trades.find(trade => trade.id === id),
     openTrade,
@@ -156,7 +160,6 @@ function useAppState(uid: string) {
     markDone: (tradeId: string) => tradeService.markDone(tradeId, uid),
     cancelTrade: (tradeId: string) => tradeService.cancelTrade(tradeId, uid),
     rateTrade: (tradeId: string, stars: number, comment: string) => tradeService.rateTrade(tradeId, uid, stars, comment),
-    suggestions, setSuggestions,
     loaded: community.loaded && Boolean(meUser),
     error: community.error,
   };

@@ -23,7 +23,7 @@ export default function PostForm() {
   const [error, setError] = useState<string | null>(null);
   const { maxPrice: cap, postsPerDay } = perksForMmr(app.mmr);
   const locationIcons: Record<string, IconName> = { Remote: 'globe', Private: 'eyeoff' };
-  const remaining = Math.max(0, postsPerDay - app.posts.filter(post => post.author === app.me).length);
+  const remaining = app.postsLeftToday;
 
   return <Screen header={<Header title={existing ? 'Edit post' : 'New post'} back />} footer={<>
     <Button label={existing ? 'Save changes' : 'Post'} disabled={!title.trim() || !description.trim() || price > cap || (!existing && !remaining) || saving}

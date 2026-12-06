@@ -1,4 +1,4 @@
-import { applyRating, mmrDeltaForRating, perksForMmr, STARTING_MMR, tierForMmr, tierProgress } from './tiers';
+import { applyRating, mmrDeltaForRating, perksForMmr, postsLeftToday, STARTING_MMR, tierForMmr, tierProgress } from './tiers';
 
 describe('tierForMmr', () => {
   it('maps boundaries to the right tier', () => {
@@ -29,7 +29,7 @@ describe('ratings', () => {
 });
 
 describe('perksForMmr', () => {
-  it('follows the README perks table', () => {
+  it('follows the tier perks table', () => {
     expect(perksForMmr(1090)).toEqual({ postsPerDay: 2, maxPrice: 3, canCreateBoards: false });
     expect(perksForMmr(1140)).toEqual({ postsPerDay: 3, maxPrice: 4, canCreateBoards: false });
     expect(perksForMmr(1999).canCreateBoards).toBe(false);
@@ -42,5 +42,16 @@ describe('tierProgress', () => {
     expect(tierProgress(1090)).toEqual({ next: expect.objectContaining({ id: 'gold' }), fraction: 290 / 300 });
     expect(tierProgress(2140).next?.id).toBe('master');
     expect(tierProgress(3500)).toEqual({ next: null, fraction: 1 });
+  });
+});
+
+describe('postsLeftToday', () => {
+  it('counts only posts made today', () => {
+    const now = new Date(2026, 11, 6, 15);
+    const earlier = new Date(2026, 11, 6, 9);
+    const yesterday = new Date(2026, 11, 5, 23);
+    expect(postsLeftToday([earlier, yesterday, null], 2, now)).toBe(1);
+    expect(postsLeftToday([earlier, earlier, earlier], 2, now)).toBe(0);
+    expect(postsLeftToday([], 3, now)).toBe(3);
   });
 });

@@ -57,6 +57,12 @@ export function perksForMmr(mmr: number): Perks {
   return PERKS[tierForMmr(mmr).id];
 }
 
+/** Posts left today under the tier's daily cap. Only posts created on `now`'s local calendar day count. */
+export function postsLeftToday(postDates: readonly (Date | null)[], postsPerDay: number, now: Date = new Date()): number {
+  const today = postDates.filter(date => date && date.toDateString() === now.toDateString()).length;
+  return Math.max(0, postsPerDay - today);
+}
+
 /** The next tier up and how far through the current tier `mmr` is (0–1). Null next at the top. */
 export function tierProgress(mmr: number): { next: Tier | null; fraction: number } {
   const index = TIERS.indexOf(tierForMmr(mmr));
