@@ -6,28 +6,28 @@ import { BoardsTabBar } from '@/components/BoardsTabBar';
 import { Icon } from '@/components/Icon';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, Button, color, Header, Screen, TierBadge, ui } from '@/components/PrototypeUI';
-import { profileReviews } from '@/demo/data';
-import { useDemo } from '@/demo/DemoState';
+import { profileReviews } from '@/state/models';
+import { useApp } from '@/state/AppState';
 
 export default function PublicProfile() {
   const { id, postId } = useLocalSearchParams<{ id: string; postId?: string }>();
-  const demo = useDemo();
+  const app = useApp();
   const [opening, setOpening] = useState(false);
-  const person = demo.people[id];
+  const person = app.people[id];
   if (!person) return <Screen header={<Header title="Profile unavailable" back />} />;
 
   const mmr = person.mmr;
-  const posts = demo.posts.filter(post => post.author === id);
+  const posts = app.posts.filter(post => post.author === id);
   const messagePost = posts.find(post => post.id === postId) ?? posts[0];
   const reviews = profileReviews[id] ?? [];
-  const location = id === demo.me ? demo.homeCity : person.city;
+  const location = id === app.me ? app.homeCity : person.city;
   const memberDetails = [location, person.joined && `Member since ${person.joined}`].filter(Boolean).join(' · ');
 
   return <Screen header={<Header title="Profile" back />} bottom={<BoardsTabBar />} bodyStyle={styles.body} footerStyle={styles.footer}
-    footer={id !== demo.me && messagePost && <Button label={`Message ${person.name}`}
+    footer={id !== app.me && messagePost && <Button label={`Message ${person.name}`}
       labelStyle={styles.buttonLabel} disabled={opening} onPress={() => {
         setOpening(true);
-        demo.openTrade(messagePost.id).then(tradeId => router.push({ pathname: '/trade/[id]', params: { id: tradeId } }))
+        app.openTrade(messagePost.id).then(tradeId => router.push({ pathname: '/trade/[id]', params: { id: tradeId } }))
           .catch((reason: Error) => Alert.alert('Couldn’t open the chat', reason.message))
           .finally(() => setOpening(false));
       }} />}>

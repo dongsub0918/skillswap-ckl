@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Button, color, Field, ScreenSafeArea, TierBadge, ui } from '@/components/PrototypeUI';
-import { useDemo } from '@/demo/DemoState';
+import { useApp } from '@/state/AppState';
 
 const steps = [
   'Help someone: answer a request, or post a skill you can share',
@@ -22,7 +22,7 @@ const previewTiers = [
 ];
 
 export default function HelpScreen() {
-  const demo = useDemo();
+  const app = useApp();
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
 
   return <ScreenSafeArea style={styles.page}>
@@ -58,10 +58,10 @@ export default function HelpScreen() {
             <Text style={[styles.medium, styles.badgeText, styles.moreTiers]}>and up</Text>
           </View>
         </View>
-        <Field label="Your city (typed, never tracked)" icon="pin" value={demo.homeCity} autoCapitalize="words" returnKeyType="done"
+        <Field label="Your city (typed, never tracked)" icon="pin" value={app.homeCity} autoCapitalize="words" returnKeyType="done"
           labelStyle={[styles.medium, styles.small, styles.creditCopy]} frameStyle={styles.cityField}
           iconStyle={{ left: 15 }} style={[styles.regular, styles.cityInput]}
-          onChangeText={value => { demo.setHomeCity(value); demo.setCity(value); }} />
+          onChangeText={value => { app.setHomeCity(value); app.setCity(value); }} />
         <View style={styles.spacer} />
         <Button label="Browse skills near you" style={styles.action} labelStyle={styles.buttonText}
           onPress={() => router.replace('/(tabs)/boards')} />

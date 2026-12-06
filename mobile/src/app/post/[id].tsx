@@ -4,33 +4,33 @@ import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Avatar, BackButton, Button, color, Header, Pill, Screen, TierBadge, ui } from '@/components/PrototypeUI';
-import { credits } from '@/demo/data';
-import { useDemo } from '@/demo/DemoState';
+import { credits } from '@/state/models';
+import { useApp } from '@/state/AppState';
 
 export default function PostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const demo = useDemo();
+  const app = useApp();
   const [confirm, setConfirm] = useState(false);
   const [opening, setOpening] = useState(false);
-  const post = demo.posts.find(item => item.id === id);
+  const post = app.posts.find(item => item.id === id);
   if (!post) return <Screen header={<Header title="Post unavailable" back />} />;
-  const author = demo.person(post.author);
-  const own = post.author === demo.me;
+  const author = app.person(post.author);
+  const own = post.author === app.me;
   const request = post.kind === 'Request';
 
   return <Screen bottom={<BoardsTabBar />} bodyStyle={{ padding: 20, gap: 12 }} footerStyle={{ paddingVertical: 12 }}
     header={request ? <Header title="Request" back /> : <View style={[ui.center, { height: 200, backgroundColor: color.pale }]}>
-      <Icon name={demo.boards.find(board => board.id === post.topic)?.icon ?? 'grid'} size={96} />
+      <Icon name={app.boards.find(board => board.id === post.topic)?.icon ?? 'grid'} size={96} />
       <View style={{ position: 'absolute', left: 16, top: 12 }}><BackButton floating /></View>
     </View>} footer={own ? <>
     <Button label="Edit post" onPress={() => router.push({ pathname: '/post/new', params: { edit: id } })} />
     <Button label={confirm ? 'Confirm delete' : 'Delete post'} secondary onPress={() => {
       if (!confirm) setConfirm(true);
-      else { void demo.deletePost(id); router.replace('/(tabs)/profile'); }
+      else { void app.deletePost(id); router.replace('/(tabs)/profile'); }
     }} />
   </> : <Button label={request ? 'Offer to help' : `Message ${author.name}`} disabled={opening} onPress={() => {
     setOpening(true);
-    demo.openTrade(id).then(tradeId => router.push({ pathname: '/trade/[id]', params: { id: tradeId } }))
+    app.openTrade(id).then(tradeId => router.push({ pathname: '/trade/[id]', params: { id: tradeId } }))
       .catch((reason: Error) => Alert.alert('Couldn’t open the chat', reason.message))
       .finally(() => setOpening(false));
   }} />}>

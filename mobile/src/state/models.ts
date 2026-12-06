@@ -1,7 +1,7 @@
 import type { IconName } from '@/components/Icon';
 
 // UI-facing shapes and labels. The data itself now lives in Firestore (seeded by `npm run seed`)
-// and is mapped into these shapes by DemoState.
+// and is mapped into these shapes by AppState.
 
 export const CITY_FEED_ID = 'city-feed';
 

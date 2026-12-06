@@ -10,10 +10,9 @@ import * as postService from '@/services/posts';
 import * as tradeService from '@/services/trades';
 import { setHomeCity as saveHomeCity } from '@/services/users';
 
-import { CITY_FEED_ID, DEMO_USER, type Person, type Post, type TopicBoard } from './data';
+import { CITY_FEED_ID, DEMO_USER, type Person, type Post, type TopicBoard } from './models';
 
 // App-wide state, backed by live Firestore listeners (see hooks/useCommunity).
-// The folder and hook names are left over from the in-memory prototype; screens use `useDemo()`.
 
 export type UiTrade = {
   id: string;
@@ -164,7 +163,7 @@ function useAppState(uid: string) {
 }
 
 type AppState = ReturnType<typeof useAppState>;
-const DemoContext = createContext<AppState | null>(null);
+const AppContext = createContext<AppState | null>(null);
 
 function Message({ text }: { text: string }) {
   return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
@@ -176,11 +175,11 @@ function SignedInProvider({ uid, children }: { uid: string; children: ReactNode 
   const state = useAppState(uid);
   if (state.error) return <Message text={`Couldn’t load SkillSwap data: ${state.error.message}`} />;
   if (!state.loaded) return <Message text="Loading SkillSwap…" />;
-  return <DemoContext.Provider value={state}>{children}</DemoContext.Provider>;
+  return <AppContext.Provider value={state}>{children}</AppContext.Provider>;
 }
 
 /** Signs this device in as its demo persona, then provides live app state to every screen. */
-export function DemoProvider({ children }: { children: ReactNode }) {
+export function AppProvider({ children }: { children: ReactNode }) {
   const [uid, setUid] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -193,8 +192,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   return <SignedInProvider uid={uid}>{children}</SignedInProvider>;
 }
 
-export function useDemo() {
-  const state = useContext(DemoContext);
-  if (!state) throw new Error('DemoProvider is missing');
+export function useApp() {
+  const state = useContext(AppContext);
+  if (!state) throw new Error('AppProvider is missing');
   return state;
 }
