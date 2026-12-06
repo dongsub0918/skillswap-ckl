@@ -10,9 +10,11 @@
     "web": "npm --prefix mobile run web",
     "verify": "npm --prefix mobile run verify",
     "emulators": "firebase emulators:start --only auth,firestore",
+    "seed": "node firebase/seed.mjs",
     "deploy:rules": "firebase deploy --only firestore"
   },
   "devDependencies": {
+    "firebase-admin": "^14.5.1",
     "firebase-tools": "^15.37.0"
   }
 }

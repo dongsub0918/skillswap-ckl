@@ -86,6 +86,11 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 
+/** Icon names arrive as plain strings from Firestore (e.g. a board's icon). */
+export function isIconName(name: string): name is IconName {
+  return name in icons;
+}
+
 export function Icon({ name, size = 20, tint = '#0F766E' }: { name: IconName; size?: number; tint?: string }) {
   return <Image source={icons[name]} contentFit="contain" tintColor={tint} accessible={false}
     style={{ width: size, height: size, flexShrink: 0 }} testID={`icon:${name}`} />;

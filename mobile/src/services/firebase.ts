@@ -1,6 +1,7 @@
 // Same pattern as SI669 Week-7 firebase-intro: env-driven web config +
 // a guard so Fast Refresh doesn't initialize the app twice.
-// Not imported by any screen yet — wire it in once .env is filled in.
+// Sessions are not persisted: each launch signs in again as the persona its
+// start command chose (see services/auth.ts), so memory persistence is enough.
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
@@ -15,6 +16,5 @@ const firebaseConfig = {
 };
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-// TODO: persist sessions across reloads with AsyncStorage.
 export const auth = getAuth(app);
 export const db = getFirestore(app);

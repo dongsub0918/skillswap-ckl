@@ -1,28 +1,25 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Avatar, Header, Pill, Screen, TierBadge, TradeStatusPill, ui } from '@/components/PrototypeUI';
-import { people } from '@/demo/data';
 import { useDemo } from '@/demo/DemoState';
 
 export default function InboxScreen() {
   const demo = useDemo();
-  const threads = [...new Set([...Object.keys(demo.trades).reverse(), 'tune-up', 'python'])];
   return <Screen tab header={<Header title="Inbox" />}>
-    {threads.map(id => {
-      const post = demo.posts.find(item => item.id === id);
-      if (!post) return null;
-      const trade = demo.tradeFor(id);
-      const person = people[post.author];
-      const preview = trade.messages.at(-1)?.text ?? (id === 'tune-up' ? 'Perfect, see you then.' : id === 'python' ? 'Thanks! Same time Thursday?' : 'Conversation started');
-      return <Pressable key={id} accessibilityRole="button" style={[ui.card, !demo.trades[id] && ui.mint]}
-        onPress={() => { if (!demo.trades[id]) demo.updateTrade(id, { price: post.price }); router.push({ pathname: '/trade/[id]', params: { id } }); }}>
+    {!demo.trades.length && <Text style={ui.text}>No conversations yet. Message someone from a post on Boards.</Text>}
+    {demo.trades.map(trade => {
+      const person = demo.person(trade.otherId);
+      // Unread = the latest message came from the other person.
+      const unread = trade.raw.lastMessage?.senderId === trade.otherId;
+      return <Pressable key={trade.id} accessibilityRole="button" style={[ui.card, unread && ui.mint]}
+        onPress={() => router.push({ pathname: '/trade/[id]', params: { id: trade.id } })}>
         <View style={ui.row}><Avatar name={person.name} size={36} />
-          <View style={ui.grow}><Text style={ui.label}>{post.title}</Text>
+          <View style={ui.grow}><Text style={ui.label}>{trade.postTitle}</Text>
             <View style={ui.row}><Text style={ui.small}>{person.name}</Text><TierBadge mmr={person.mmr} /></View></View>
-          {!demo.trades[id] && <Pill label="1" />}
+          {unread && <Pill label="New" />}
         </View>
-        <Text numberOfLines={1} style={ui.text}>{preview}</Text>
-        <TradeStatusPill status={trade.status} label={`${trade.status} · You ${post.kind === 'Offer' ? 'pay' : 'earn'} ${trade.price || post.price}`} />
+        <Text numberOfLines={1} style={ui.text}>{trade.preview}</Text>
+        <TradeStatusPill status={trade.status} label={`${trade.status} · You ${trade.payer ? 'pay' : 'earn'} ${trade.price}`} />
       </Pressable>;
     })}
   </Screen>;

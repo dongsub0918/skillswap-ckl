@@ -1,20 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { BoardsTabBar } from '@/components/BoardsTabBar';
 import { Icon } from '@/components/Icon';
 import { PostCard } from '@/components/PostCard';
 import { Avatar, Button, color, Header, Screen, TierBadge, ui } from '@/components/PrototypeUI';
-import { people, profileReviews } from '@/demo/data';
+import { profileReviews } from '@/demo/data';
 import { useDemo } from '@/demo/DemoState';
 
 export default function PublicProfile() {
   const { id, postId } = useLocalSearchParams<{ id: string; postId?: string }>();
   const demo = useDemo();
-  const person = people[id];
+  const [opening, setOpening] = useState(false);
+  const person = demo.people[id];
   if (!person) return <Screen header={<Header title="Profile unavailable" back />} />;
 
-  const mmr = id === demo.me ? demo.mmr : person.mmr;
+  const mmr = person.mmr;
   const posts = demo.posts.filter(post => post.author === id);
   const messagePost = posts.find(post => post.id === postId) ?? posts[0];
   const reviews = profileReviews[id] ?? [];
@@ -23,9 +25,11 @@ export default function PublicProfile() {
 
   return <Screen header={<Header title="Profile" back />} bottom={<BoardsTabBar />} bodyStyle={styles.body} footerStyle={styles.footer}
     footer={id !== demo.me && messagePost && <Button label={`Message ${person.name}`}
-      labelStyle={styles.buttonLabel} onPress={() => {
-        if (!demo.trades[messagePost.id]) demo.updateTrade(messagePost.id, { price: messagePost.price });
-        router.push({ pathname: '/trade/[id]', params: { id: messagePost.id } });
+      labelStyle={styles.buttonLabel} disabled={opening} onPress={() => {
+        setOpening(true);
+        demo.openTrade(messagePost.id).then(tradeId => router.push({ pathname: '/trade/[id]', params: { id: tradeId } }))
+          .catch((reason: Error) => Alert.alert('Couldn’t open the chat', reason.message))
+          .finally(() => setOpening(false));
       }} />}>
     <View style={[ui.row, styles.identity]}>
       <Avatar name={person.name} size={60} />

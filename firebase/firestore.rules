@@ -1,32 +1,42 @@
 rules_version = '2';
 
-// SkillSwap — Spark plan, no Cloud Functions, so these rules ARE the server.
-// Phase 0 baseline: signed-in reads, owner-only writes on users/posts,
-// Diamond+ board creation.
-// trades + ledger rules (escrow math, mandatory ratings) land in Phase 2/3 —
-// see README "Data model" and "Trust model".
+// SkillSwap: Spark plan, no Cloud Functions, so these rules are the server.
+//
+// We chose SIMPLE rules for the demo (see README "Trust model"): signed-in reads,
+// you edit only your own data, and chats are private to the two people in a trade.
+// They do NOT re-check the money math (escrow amounts, MMR deltas); the client
+// transactions in mobile/src/services/trades.ts do that. Stricter invariants are future work.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)); }
 
     match /users/{uid} {
       allow read: if signedIn();
-      allow create, update: if isSelf(uid);
+      allow create: if isSelf(uid);
+      // Your own profile, or the balance/reputation fields a trade partner's
+      // transaction moves (escrow refund, payout on completion, rating).
+      allow update: if isSelf(uid)
+        || (signedIn() && onlyChanges(['credits', 'escrowed', 'mmr', 'ratingSum', 'ratingCount']));
     }
 
-    // Diamond+ (mmr >= 2000) may create a TOPIC board. City boards are seed-only. Doc ID is the name's slug,
-    // so `create` on an existing ID fails → names are unique.
-    // TODO Phase 1: allow the postCount/lastPostAt bump alongside post creates.
+    // Topic boards: Diamond+ (mmr >= 2000) may create one. City boards come only from the seed script.
+    // Doc ID is the name's slug, so creating an existing name is an update and is refused.
     match /boards/{boardId} {
       allow read: if signedIn();
       allow create: if signedIn()
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.mmr >= 2000
+        && userDoc(request.auth.uid).data.mmr >= 2000
         && request.resource.data.kind == 'topic'
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3
         && request.resource.data.name.size() <= 30;
+      // The activity bump that accompanies a new post.
+      allow update: if signedIn() && onlyChanges(['postCount', 'lastPostAt']);
     }
 
     match /posts/{postId} {
@@ -35,8 +45,29 @@ service cloud.firestore {
       allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
     }
 
-    // Locked until Phase 2.
-    match /trades/{tradeId} { allow read, write: if false; }
-    match /ledger/{entryId} { allow read, write: if false; }
+    // One chat thread per post per interested member. Only its two participants can see or change it.
+    match /trades/{tradeId} {
+      // resource == null: openTrade checks whether the thread exists before creating it.
+      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.participants);
+      allow update: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create: if signedIn() && request.auth.uid in request.resource.data.participants;
+
+      match /messages/{messageId} {
+        // getAfter: a new thread and its disclaimer are written in the same transaction.
+        allow read: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/trades/$(tradeId)).data.participants;
+        allow create: if signedIn()
+          && request.auth.uid in getAfter(/databases/$(database)/documents/trades/$(tradeId)).data.participants
+          && (request.resource.data.senderId == request.auth.uid
+              || (request.resource.data.type == 'disclaimer' && request.resource.data.senderId == 'system'));
+        // Messages are never edited or deleted.
+      }
+    }
+
+    // Credit history. Entries are written by trade transactions, sometimes for the other participant.
+    match /ledger/{entryId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn();
+    }
   }
 }
