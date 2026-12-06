@@ -1,4 +1,4 @@
-import { applyRating, mmrDeltaForRating, STARTING_MMR, tierForMmr } from './tiers';
+import { applyRating, mmrDeltaForRating, perksForMmr, STARTING_MMR, tierForMmr, tierProgress } from './tiers';
 
 describe('tierForMmr', () => {
   it('maps boundaries to the right tier', () => {
@@ -25,5 +25,22 @@ describe('ratings', () => {
 
   it('never drops below 0', () => {
     expect(applyRating(20, 1)).toBe(0);
+  });
+});
+
+describe('perksForMmr', () => {
+  it('follows the README perks table', () => {
+    expect(perksForMmr(1090)).toEqual({ postsPerDay: 2, maxPrice: 3, canCreateBoards: false });
+    expect(perksForMmr(1140)).toEqual({ postsPerDay: 3, maxPrice: 4, canCreateBoards: false });
+    expect(perksForMmr(1999).canCreateBoards).toBe(false);
+    expect(perksForMmr(2000).canCreateBoards).toBe(true);
+  });
+});
+
+describe('tierProgress', () => {
+  it('measures progress within the current tier', () => {
+    expect(tierProgress(1090)).toEqual({ next: expect.objectContaining({ id: 'gold' }), fraction: 290 / 300 });
+    expect(tierProgress(2140).next?.id).toBe('master');
+    expect(tierProgress(3500)).toEqual({ next: null, fraction: 1 });
   });
 });
