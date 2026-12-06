@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { CITY_FEED_ID, initialPosts, people, topics, type Post } from './data';
+import { CITY_FEED_ID, DEMO_USER, initialPosts, people, topics, type Post } from './data';
 
 type Trade = {
   status: 'Chatting' | 'Locked in' | 'Waiting' | 'Completed' | 'Rated' | 'Cancelled' | 'In review';
@@ -26,7 +26,9 @@ function useDemoState() {
     return [{ title: `${earned ? 'Earned from' : 'Paid'} ${people[post.author].name}`, post: post.title, amount: earned ? trade.price : -trade.price }];
   });
   const available = history.reduce((sum, entry) => sum + entry.amount, 5 - held);
-  const mmr = Object.values(trades).some(trade => trade.status === 'Rated') ? 1140 : 1090;
+  const me = DEMO_USER;
+  // Maya's tier-up after her first rated trade is part of the Golden Path.
+  const mmr = me === 'maya' && Object.values(trades).some(trade => trade.status === 'Rated') ? 1140 : people[me].mmr;
 
   function postsForBoard(boardId: string) {
     const isCityFeed = boardId === CITY_FEED_ID;
@@ -43,7 +45,7 @@ function useDemoState() {
   }
 
   return {
-    posts, postsForBoard, savePost, deletePost: (id: string) => setPosts(current => current.filter(post => post.id !== id)),
+    me, posts, postsForBoard, savePost, deletePost: (id: string) => setPosts(current => current.filter(post => post.id !== id)),
     boards, setBoards, city, setCity, homeCity, setHomeCity, remote, setRemote, trades, available, held, history, mmr,
     suggestions, setSuggestions,
     tradeFor: (id: string) => trades[id] ?? emptyTrade,

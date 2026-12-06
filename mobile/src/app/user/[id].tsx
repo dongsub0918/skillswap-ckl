@@ -14,15 +14,15 @@ export default function PublicProfile() {
   const person = people[id];
   if (!person) return <Screen header={<Header title="Profile unavailable" back />} />;
 
-  const mmr = id === 'maya' ? demo.mmr : person.mmr;
+  const mmr = id === demo.me ? demo.mmr : person.mmr;
   const posts = demo.posts.filter(post => post.author === id);
   const messagePost = posts.find(post => post.id === postId) ?? posts[0];
   const reviews = profileReviews[id] ?? [];
-  const location = id === 'maya' ? demo.homeCity : person.city;
+  const location = id === demo.me ? demo.homeCity : person.city;
   const memberDetails = [location, person.joined && `Member since ${person.joined}`].filter(Boolean).join(' · ');
 
   return <Screen header={<Header title="Profile" back />} bottom={<BoardsTabBar />} bodyStyle={styles.body} footerStyle={styles.footer}
-    footer={id !== 'maya' && messagePost && <Button label={`Message ${person.name}`}
+    footer={id !== demo.me && messagePost && <Button label={`Message ${person.name}`}
       labelStyle={styles.buttonLabel} onPress={() => {
         if (!demo.trades[messagePost.id]) demo.updateTrade(messagePost.id, { price: messagePost.price });
         router.push({ pathname: '/trade/[id]', params: { id: messagePost.id } });

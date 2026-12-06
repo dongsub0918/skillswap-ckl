@@ -5,11 +5,12 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Field, Header, Screen, TierBadge, ui } from '@/components/PrototypeUI';
 import { cities, credits, type Post } from '@/demo/data';
 import { useDemo } from '@/demo/DemoState';
+import { perksForMmr } from '@/domain/tiers';
 
 export default function PostForm() {
   const { topic, edit } = useLocalSearchParams<{ topic?: string; edit?: string }>();
   const demo = useDemo();
-  const existing = demo.posts.find(post => post.id === edit && post.author === 'maya');
+  const existing = demo.posts.find(post => post.id === edit && post.author === demo.me);
   const [board, setBoard] = useState(existing?.topic ?? topic ?? 'languages');
   const [showBoards, setShowBoards] = useState(false);
   const [kind, setKind] = useState<Post['kind']>(existing?.kind ?? 'Offer');
@@ -18,19 +19,18 @@ export default function PostForm() {
   const [price, setPrice] = useState(existing?.price ?? 1);
   const [location, setLocation] = useState(existing?.location ?? demo.homeCity);
   const [cityQuery, setCityQuery] = useState(existing?.location ?? demo.homeCity);
-  const gold = demo.mmr >= 1100;
-  const cap = gold ? 4 : 3;
+  const { maxPrice: cap, postsPerDay } = perksForMmr(demo.mmr);
   const locationIcons: Record<string, IconName> = { Remote: 'globe', Private: 'eyeoff' };
-  const remaining = Math.max(0, (gold ? 3 : 2) - demo.posts.filter(post => post.author === 'maya').length);
+  const remaining = Math.max(0, postsPerDay - demo.posts.filter(post => post.author === demo.me).length);
 
   return <Screen header={<Header title={existing ? 'Edit post' : 'New post'} back />} footer={<>
     <Button label={existing ? 'Save changes' : 'Post'} disabled={!title.trim() || !description.trim() || price > cap || (!existing && !remaining)}
       onPress={() => {
-        const id = existing?.id ?? `maya-${Date.now()}`;
-        demo.savePost({ id, topic: board, kind, title: title.trim(), description: description.trim(), price, location, author: 'maya' });
+        const id = existing?.id ?? `${demo.me}-${Date.now()}`;
+        demo.savePost({ id, topic: board, kind, title: title.trim(), description: description.trim(), price, location, author: demo.me });
         router.replace({ pathname: '/post/[id]', params: { id } });
       }} />
-    {!existing && <Text style={[ui.small, { textAlign: 'center' }]}>{remaining} of {gold ? 3 : 2} posts left today</Text>}
+    {!existing && <Text style={[ui.small, { textAlign: 'center' }]}>{remaining} of {postsPerDay} posts left today</Text>}
   </>}>
     <Text style={ui.small}>Topic</Text>
     <Button label={demo.boards.find(item => item.id === board)?.name ?? 'Choose a topic'} secondary icon="down" onPress={() => setShowBoards(!showBoards)} />

@@ -5,6 +5,8 @@
   "scripts": {
     "postinstall": "npm --prefix mobile install",
     "start": "npm --prefix mobile start",
+    "demo:maya": "npm --prefix mobile run demo:maya --",
+    "demo:jonah": "npm --prefix mobile run demo:jonah --",
     "web": "npm --prefix mobile run web",
     "verify": "npm --prefix mobile run verify",
     "emulators": "firebase emulators:start --only auth,firestore",

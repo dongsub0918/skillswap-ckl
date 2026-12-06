@@ -8,6 +8,9 @@ export const topics: { id: string; name: string; icon: IconName }[] = [
   { id: 'tutoring', name: 'Tutoring', icon: 'book' },
 ];
 export const CITY_FEED_ID = 'city-feed';
+
+// Who this device is signed in as. Set by `npm run demo:maya` / `npm run demo:jonah`; defaults to Maya.
+export const DEMO_USER: 'maya' | 'jonah' = process.env.EXPO_PUBLIC_DEMO_USER === 'jonah' ? 'jonah' : 'maya';
 export const postCountLabel = (count: number) => `${count} post${count === 1 ? '' : 's'}`;
 
 export const cities = ['Ann Arbor', 'Ypsilanti', 'Saline', 'Chelsea', 'Novi', 'Livonia', 'Dearborn', 'Detroit'];

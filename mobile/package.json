@@ -33,6 +33,8 @@
   },
   "scripts": {
     "start": "expo start",
+    "demo:maya": "node scripts/demo.js maya",
+    "demo:jonah": "node scripts/demo.js jonah",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
