@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import { isIconName } from '@/components/Icon';
 import { perksForMmr, postsLeftToday } from '@/domain/tiers';
-import { otherParticipant, relativeAge, viewFor, type TradeView } from '@/domain/trade';
+import { isUnread, otherParticipant, relativeAge, viewFor, type TradeView } from '@/domain/trade';
 import { useCommunity } from '@/hooks/useCommunity';
 import { signInAsPersona } from '@/services/auth';
 import { createTopicBoard } from '@/services/boards';
@@ -24,6 +24,8 @@ export type UiTrade = {
   status: TradeView;
   price: number;
   preview: string;
+  /** The other person wrote since I last had this chat open. */
+  unread: boolean;
   raw: tradeService.Trade;
 };
 
@@ -79,6 +81,7 @@ function useAppState(uid: string) {
       status: viewFor(trade, uid),
       price: trade.price,
       preview: trade.lastMessage?.text ?? '',
+      unread: isUnread(trade.lastMessage, trade.lastReadAt[uid], uid),
       raw: trade,
     })), [community.trades, uid]);
 
@@ -153,6 +156,9 @@ function useAppState(uid: string) {
       perksForMmr(meUser?.mmr ?? 0).postsPerDay),
     trades,
     tradeFor: (id: string) => trades.find(trade => trade.id === id),
+    /** Lights up the Inbox tab. */
+    hasUnread: trades.some(trade => trade.unread),
+    markRead: (tradeId: string) => tradeService.markRead(tradeId, uid),
     openTrade,
     sendMessage: (tradeId: string, text: string) => tradeService.sendMessage(tradeId, uid, text),
     proposePrice: (tradeId: string, price: number) => tradeService.proposePrice(tradeId, uid, price),

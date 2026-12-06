@@ -1,5 +1,5 @@
 import {
-  collection, doc, increment, onSnapshot, orderBy, query, runTransaction, serverTimestamp, where, writeBatch,
+  collection, doc, increment, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
   type Transaction,
 } from 'firebase/firestore';
 
@@ -21,6 +21,8 @@ export type Trade = TradeState & {
   price: number;
   lastOfferBy: string | null;
   lastMessage: { text: string; senderId: string; at: Date | null } | null;
+  /** When each participant last had the thread open. */
+  lastReadAt: Record<string, Date | null>;
   updatedAt: Date | null;
 };
 
@@ -57,6 +59,7 @@ function toTrade(id: string, data: Record<string, unknown>): Trade {
     price: Number(data.price ?? 0),
     lastOfferBy: (data.lastOfferBy as string | null) ?? null,
     lastMessage: last ? { text: String(last.text ?? ''), senderId: String(last.senderId ?? ''), at: toDate(last.at) } : null,
+    lastReadAt: Object.fromEntries(Object.entries((data.lastReadAt as Record<string, unknown>) ?? {}).map(([uid, at]) => [uid, toDate(at)])),
     sellerDone: Boolean(data.sellerDone),
     buyerDone: Boolean(data.buyerDone),
     ratings: (data.ratings as Trade['ratings']) ?? {},
@@ -135,6 +138,11 @@ export async function openTrade(post: Post, me: string): Promise<string> {
     transaction.set(newMessageRef(id), { senderId: 'system', type: 'disclaimer', text: DISCLAIMER, createdAt: serverTimestamp() });
   });
   return id;
+}
+
+/** Records that `me` has seen the thread up to now (clears its unread state). */
+export async function markRead(tradeId: string, me: string): Promise<void> {
+  await updateDoc(tradeRef(tradeId), { [`lastReadAt.${me}`]: serverTimestamp() });
 }
 
 export async function sendMessage(tradeId: string, me: string, text: string): Promise<void> {

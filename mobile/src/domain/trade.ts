@@ -62,3 +62,13 @@ export function relativeAge(then: Date, now: Date = new Date()): string {
 export function slugify(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
+
+/**
+ * A thread is unread when its latest message came from the other person (not me, not the system)
+ * after I last had the thread open. A message whose time is still pending counts as new.
+ */
+export function isUnread(lastMessage: { senderId: string; at: Date | null } | null, lastReadAt: Date | null | undefined, me: string): boolean {
+  if (!lastMessage || lastMessage.senderId === me || lastMessage.senderId === 'system') return false;
+  if (!lastReadAt || !lastMessage.at) return true;
+  return lastMessage.at.getTime() > lastReadAt.getTime();
+}
