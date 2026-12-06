@@ -39,12 +39,14 @@ Every member's **tier** (Bronze → Challenger) is public. It comes from the rat
 One exact click-through that hits every selling point. **Keep this path working at all times.** Any change that breaks it is a regression.
 
 **Setup on stage:** two clients side by side on the shared screen:
-- **Left:** iOS Simulator (or phone mirror) logged in as **Maya**, a Silver member at **1,090 MMR**, 50 short of Gold.
-- **Right:** a web browser (`npm run web`) logged in as **Jonah**, a Diamond bike mechanic, with the **Ann Arbor** city board open.
+- **Left:** an iOS Simulator running `npm run demo:maya`, signed in as **Maya**, a Silver member at **1,090 MMR**, 50 short of Gold.
+- **Right:** a second iOS Simulator (or a web browser) running `npm run demo:jonah`, signed in as **Jonah**, a Diamond bike mechanic, with the **Ann Arbor** city board open.
+
+There is no login screen: each persona's start command signs that device in automatically (see [Run](#4-run)).
 
 | # | Who | Action | Selling point shown |
 |---|-----|--------|---------------------|
-| 1 | Maya | Launch the app. Login is pre-filled, so it takes **one tap** to reach **Boards**. | No wasted time; straight to the "Aha!" |
+| 1 | Maya | Launch the app. It opens **straight on Boards**, already signed in. | No wasted time; straight to the "Aha!" |
 | 2 | Maya | Her home city board, **Ann Arbor**, is pinned at the top. Below it are **Cities** (*Ypsilanti*, *Detroit*, …) and **Topics** (*Tech Help*, *Languages*, *Bike & Repairs*, …), each with a post count and latest activity. Maya's balance (**5 credits**) is in the header. | Lively, local economy |
 | 3 | Maya | Type **"bike"** in the board search and open **Bike & Repairs** (posts from all cities). Tap **Location**, type **"Ann"**, and pick **Ann Arbor** from the suggestions. The feed narrows to it. Posts carry colored **tier badges** and **credit prices**. Open Jonah's *"Bike tune-up: 2 credits · Ann Arbor"* (Diamond badge). | Topic + place in one flow; tier means trust |
 | 4 | Maya | Tap **Message Jonah**. The chat opens with the 🔒 **safety disclaimer** at the top. She types *"Hi! Is Saturday morning OK?"* | Private in-app chat: no phone number or email |
@@ -56,7 +58,7 @@ One exact click-through that hits every selling point. **Keep this path working 
 | 10 | Maya | Jonah's 5★ pushes her MMR to 1,140, and a **tier-up celebration** plays: Silver → **Gold**. | Gamification payoff |
 | 11 | Maya | Open **Profile**: tier badge, MMR progress bar, *"Gold perk unlocked: 3 posts/day"*, credit history. | Why tiers matter |
 | 12 | Maya | Open the **Languages** board and create a post *"Spanish conversation practice: 1 credit"*. The city field is pre-filled with her home city, **Ann Arbor**. It appears instantly in Jonah's **Ann Arbor** city board. | Full CRUD loop; topic posts feed city boards |
-| 13 | Both | Maya's **Create board** button shows a lock: *"Unlocks at Diamond."* Jonah (Diamond) taps it, types **"Cargo Bikes"**, and the new board appears in Maya's list live. | Community-built boards; a perk worth climbing for |
+| 13 | Both | Maya has no **Create board** button: it only appears at Diamond. Jonah (Diamond) taps his, types **"Cargo Bikes"**, and the new board appears in Maya's list live. | Community-built boards; a perk worth climbing for |
 
 Seed data must make every step above work from a fresh `npm run seed`.
 
@@ -216,12 +218,12 @@ Members need to talk, to agree on a time and place and to ask questions, without
 
 | Route (`mobile/src/app/…`) | Screen | Notes |
 |---|---|---|
-| `login.tsx` | Login | Pre-filled demo credentials; skipped when a session already exists |
-| `(tabs)/index.tsx` | **Boards** | Home city pinned on top, then **Cities** and **Topics** sections. Board search (name prefix), sorted by recent activity, credit balance in header, **Create board** FAB (locked below Diamond) |
+| `(tabs)/index.tsx` | **Boards** | Home city pinned on top, then **Cities** and **Topics** sections. Board search (name prefix), sorted by recent activity, credit balance in header, **Create board** button (shown only to Diamond and above) |
 | `board/new.tsx` | Create topic board | A single name field; Diamond+ only |
 | `board/[boardId].tsx` | Board feed | Topic board: posts + **Location** filter (city autocomplete, *Include remote* toggle). City board: every post tagged with that city. Newest/tier sort; FAB to post here |
 | `(tabs)/inbox.tsx` | **Inbox** | Chat threads, newest first: post title, the other member + tier badge, last message, trade status, unread badge. The tab icon shows the total unread count |
-| `(tabs)/profile.tsx` | **Profile** (me) | Tier badge, MMR progress bar, perks, balance and escrow, home city, credit history (ledger) |
+| `(tabs)/profile.tsx` | **Profile** (me) | Tier badge, MMR progress bar, perks, balance and escrow, home city, credit history (ledger), **Help** button |
+| `help.tsx` | Help | How credits, tiers and typed cities work; opened from Profile |
 | `post/new.tsx?boardId=…`, `post/[id]/edit.tsx` | Post form | Location picker (City with autocomplete, pre-filled with home city / Remote / Don't disclose). Enforces the tier's daily-post and price caps |
 | `post/[id].tsx` | Post detail | Author card with tier; **Message {author}** opens or reopens the chat |
 | `trade/[id].tsx` | **Chat / trade room** | Disclaimer pinned at top; text messages + offer/status cards with Accept/Counter/Cancel/Mark done; header shows price, status, escrow |
@@ -375,11 +377,14 @@ These values identify the project; they are **not secrets**. Security comes from
 ### 4. Run
 
 ```sh
-npm start            # Expo dev server (press i / a / w)
-npm run web          # second client for the two-screen demo
+npm run demo:maya    # dev server on port 8081, signed in as Maya
+npm run demo:jonah   # dev server on port 8082, signed in as Jonah (run in a second terminal)
+npm start            # plain Expo dev server (signed in as Maya by default)
 npm run emulators    # optional: local Auth + Firestore instead of the cloud
 npm run verify       # lint + typecheck + tests
 ```
+
+**Two personas side by side.** Run `demo:maya` and `demo:jonah` in two terminals. In each one, press **Shift+i** and pick a *different* simulator (for example an iPhone and an iPhone Pro), or press **w** in Jonah's terminal to use a browser tab instead. Each simulator runs its own copy of Expo Go and connects to its own server, so each one is a different user.
 
 ### 5. Seed demo data *(Phase 1, not built yet)*
 
@@ -476,7 +481,7 @@ This is good enough for a prototype and a credible answer to "can't users just g
 | Phase | Goal | Done when |
 |---|---|---|
 | **0. Setup** ✅ | Monorepo, Expo app, Firebase config, docs | `npm run verify` passes |
-| **1. Boards + Profile** | Auth with pre-filled login, users, topic and city boards, board search, post CRUD with location picker, city autocomplete, location filter, realtime feeds, seed script | Steps 1–3 and 12 of the Golden Path work |
+| **1. Boards + Profile** | Automatic per-device demo sign-in (no login screen), users, topic and city boards, board search, post CRUD with location picker, city autocomplete, location filter, realtime feeds, seed script | Steps 1–3 and 12 of the Golden Path work |
 | **2. Chat + Trades + Escrow** | Inbox tab, chat thread with disclaimer, unread badges, offer/counter/accept/cancel cards, escrow, Mark done, ledger, hardened rules | Steps 4–8 work across two clients |
 | **3. Ratings + Tiers** | Blocking rating sheet, MMR updates, tier badges, perks (incl. Diamond+ board creation), tier-up celebration | The whole Golden Path works |
 | **4. Demo polish** | Seed data tuned to the script, large-type pass, empty/loading states, rehearsal | A cold run of the script succeeds 3× in a row |
@@ -502,6 +507,6 @@ These are ordered by novelty per hour of effort. Several reuse modules from earl
 ## Presentation guidelines
 
 - **Design for the back of the room:** body text ≥ 16 pt, titles ≥ 26 pt, high-contrast colors, and tier badges that are big and colored. Check the app on a projector-size zoom before demo day.
-- **No dead air:** the login is one tap, and the seed data makes the Boards list and its feeds look busy on first open.
+- **No dead air:** there is no login screen, and the seed data makes the Boards list and its feeds look busy on first open.
 - **Two screens, one story:** the live chat and haggling between Maya and Jonah is the moment that sells the demo, so rehearse it. Point out the disclaimer and that the meeting spot never appears on a public post.
 - **Rehearse from cold:** reset the seed data, run the Golden Path, and repeat.
