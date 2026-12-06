@@ -5,7 +5,7 @@
 // Needs firebase/service-account.json (gitignored; Firebase console → Project settings →
 // Service accounts → Generate new private key) and EXPO_PUBLIC_DEMO_PASSWORD in mobile/.env.
 //
-// WARNING: deletes every user profile, board, post, trade and ledger entry first, then writes
+// WARNING: deletes every user profile, board, post, trade, review and ledger entry first, then writes
 // the demo data. Demo accounts are {persona}@skillswap.demo with uid = persona (e.g. "maya").
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -52,6 +52,8 @@ const topics = [
 ];
 
 // rating = ratingSum / ratingCount. Maya is Silver at 1,090 (50 short of Gold); Jonah is Diamond.
+// There is no starter grant. Maya's and Jonah's balances equal their past trades below (their credit
+// histories are the only ones anyone sees); the other members' balances are just set here.
 const people = {
   maya: { displayName: 'Maya', mmr: 1090, credits: 5, homeCity: 'Ann Arbor', ratingCount: 8, ratingSum: 38, bio: 'I love sharing languages and learning practical skills.' },
   jonah: { displayName: 'Jonah', mmr: 2140, credits: 12, homeCity: 'Ann Arbor', ratingCount: 23, ratingSum: 113, bio: 'Bike mechanic in Ann Arbor. Happy to help you learn how to keep your bike rolling.' },
@@ -91,6 +93,24 @@ const posts = [
   ['cat-sitting', 'Pets', 'lena', 'request', 2, null, 48, 'Cat sitting for a weekend', 'Feed and play with my cat twice a day while I’m away.'],
 ];
 
+// Finished trades from before the demo. They become Maya's and Jonah's credit history and the public
+// reviews on everyone's profiles. Maya earned her 5 credits here; the Golden Path spends 2 of them.
+// [id, seller, buyer, price, days ago, title, buyer's review of seller [stars, text], seller's review of buyer]
+const pastTrades = [
+  ['past-letter', 'maya', 'grace', 5, 95, 'Spanish translation of a family letter',
+    [5, 'Maya translated my grandmother’s letter beautifully and explained every phrase.'], [5, 'Clear about what she needed and so kind. A joy to help.']],
+  ['past-fitting', 'jonah', 'grace', 4, 60, 'Commuter bike fitting',
+    [5, 'My knees thank you. Jonah adjusted everything and wrote down my settings.'], [5, 'Showed up early with her bike ready to go.']],
+  ['past-brakes', 'jonah', 'sam', 3, 40, 'Brake adjustment',
+    [5, 'Patient, on time, and brought spare brake pads.'], [5, 'Asked great questions and learned fast.']],
+  ['past-repair-log', 'lena', 'jonah', 2, 30, 'Spreadsheet for a bike repair log',
+    [5, 'Lena built exactly what I needed and taught me the formulas.'], [5, 'Knew what he wanted. Easy project.']],
+  ['past-truing', 'jonah', 'priya', 4, 25, 'Wheel truing',
+    [5, 'Fixed my wobbly wheel and showed me how to check it myself.'], [4, 'Friendly and flexible about timing.']],
+  ['past-tune', 'jonah', 'omar', 3, 12, 'Bike tune-up',
+    [4, 'Great tune-up. Took a little longer than planned, but worth it.'], [5, 'Brought coffee. Best customer.']],
+];
+
 // Two conversations already in progress, so both demo Inboxes look alive.
 // [postId, interested uid, [[sender, text], ...]]
 const conversations = [
@@ -116,7 +136,7 @@ async function upsertAuthUser(uid, displayName) {
 async function main() {
   console.log(`Seeding ${serviceAccount.project_id}…`);
 
-  for (const name of ['users', 'boards', 'posts', 'trades', 'ledger']) {
+  for (const name of ['users', 'boards', 'posts', 'trades', 'reviews', 'ledger']) {
     await db.recursiveDelete(db.collection(name));
   }
 
@@ -144,9 +164,30 @@ async function main() {
       ...profile, homeCityId: homeCity ? slugify(homeCity) : null, photoURL: null, skills: [],
       escrowed: 0, pendingRatings: [], postsToday: { day: '', count: 0 }, createdAt: hoursAgo(24 * 200),
     });
-    batch.set(db.collection('ledger').doc(), {
-      uid, kind: 'grant', amount: person.credits, balanceAfter: person.credits, postTitle: 'Welcome to SkillSwap', createdAt: hoursAgo(24 * 200),
-    });
+  }
+
+  // Credit history for the two demo personas, oldest first, checked against their seeded balances.
+  for (const uid of ['maya', 'jonah']) {
+    let balance = 0;
+    for (const [id, seller, buyer, price, days, title] of [...pastTrades].sort((a, b) => b[4] - a[4])) {
+      if (uid !== seller && uid !== buyer) continue;
+      const earned = uid === seller;
+      balance += earned ? price : -price;
+      if (balance < 0) throw new Error(`${uid}'s past trades go below 0 credits at ${id}.`);
+      batch.set(db.collection('ledger').doc(), {
+        uid, tradeId: id, kind: earned ? 'release' : 'escrow', amount: earned ? price : -price, balanceAfter: balance,
+        postTitle: title, counterpartId: earned ? buyer : seller, createdAt: hoursAgo(24 * days),
+      });
+    }
+    if (balance !== people[uid].credits) throw new Error(`${uid}'s past trades add up to ${balance}, not ${people[uid].credits} credits.`);
+  }
+
+  for (const [id, seller, buyer, , days, title, sellerReview, buyerReview] of pastTrades) {
+    for (const [reviewerId, subjectId, [stars, comment]] of [[buyer, seller, sellerReview], [seller, buyer, buyerReview]]) {
+      batch.set(db.doc(`reviews/${id}_${reviewerId}`), {
+        subjectId, reviewerId, stars, comment, postTitle: title, tradeId: id, createdAt: hoursAgo(24 * days - 2),
+      });
+    }
   }
 
   for (const [id, board, author, kind, price, city, age, title, description] of posts) {
@@ -178,7 +219,7 @@ async function main() {
   }
 
   await batch.commit();
-  console.log(`Done: ${Object.keys(people).length} members, ${cities.length} city + ${topics.length} topic boards, ${posts.length} posts, ${conversations.length} conversations.`);
+  console.log(`Done: ${Object.keys(people).length} members, ${cities.length} city + ${topics.length} topic boards, ${posts.length} posts, ${pastTrades.length} past trades, ${conversations.length} conversations.`);
 }
 
 main().catch(error => {
