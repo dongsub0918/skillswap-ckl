@@ -51,6 +51,7 @@ Boards work like subreddits:
 ### Trades and chat
 
 - **Every trade is a chat.** Tapping **Message** on a post opens the one private thread between you and the post's author. Only those two people can read it.
+- When someone writes to you, a **dot lights up on the Inbox tab** and the thread is marked **New** until you open it.
 - Each thread starts with a **safety notice**. Exact meeting spots are shared only here, never on public posts.
 - In the chat, either side can **suggest a price**. The buyer **locks in**, which holds the credits. Both **mark done**, and the credits move.
 - Then both people **must rate each other** (1–5 stars, optional comment). The rating sheet can't be dismissed. Ratings appear as reviews on the member's public profile.
@@ -221,6 +222,7 @@ trades/{postId}_{interestedUid}  // one chat thread per post per interested memb
   postId, postTitle, sellerId, buyerId, participants
   status: 'inquiry' | 'proposed' | 'countered' | 'accepted' | 'completed' | 'cancelled'
   price, lastOfferBy, lastMessage: { text, senderId, at }
+  lastReadAt: { [uid]: Timestamp }   // unread = the other person wrote after this
   sellerDone, buyerDone
   ratings: { [raterUid]: { stars, comment, mmrBefore, mmrAfter, at } }
 

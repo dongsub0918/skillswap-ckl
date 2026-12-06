@@ -3,7 +3,7 @@ import { TradeSheet } from '@/components/TradeSheet';
 import { RadioOption } from '@/components/SelectionControls';
 import { Icon } from '@/components/Icon';
 import { TierUpCelebration } from '@/components/TierUpCelebration';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Button, color, Field, Header, Screen, ScreenSafeArea, StatusPill, TierBadge, TradeStatusPill, ui } from '@/components/PrototypeUI';
@@ -36,6 +36,13 @@ export default function TradeRoom() {
   const [celebrated, setCelebrated] = useState(false);
   const { value: chat } = useMessages(id ?? null);
   const trade = app.tradeFor(id);
+  // While this chat is open, anything new in it counts as read.
+  const unread = trade?.unread ?? false;
+  useEffect(() => {
+    if (unread && id) app.markRead(id).catch(() => undefined);
+    // Runs once each time the thread turns unread; `app` is a new object on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unread, id]);
   if (!trade) return <Screen header={<Header title="Trade unavailable" back />} />;
   const person = app.person(trade.otherId);
   const payer = trade.payer;

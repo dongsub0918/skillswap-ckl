@@ -9,8 +9,7 @@ export default function InboxScreen() {
     {!app.trades.length && <Text style={ui.text}>No conversations yet. Message someone from a post on Boards.</Text>}
     {app.trades.map(trade => {
       const person = app.person(trade.otherId);
-      // Unread = the latest message came from the other person.
-      const unread = trade.raw.lastMessage?.senderId === trade.otherId;
+      const unread = trade.unread;
       return <Pressable key={trade.id} accessibilityRole="button" style={[ui.card, unread && ui.mint]}
         onPress={() => router.push({ pathname: '/trade/[id]', params: { id: trade.id } })}>
         <View style={ui.row}><Avatar name={person.name} size={36} />

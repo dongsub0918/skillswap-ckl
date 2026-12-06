@@ -208,7 +208,9 @@ async function main() {
     const [lastSender, lastText] = lines.at(-1);
     batch.set(tradeRef, {
       postId, postTitle: title, sellerId, buyerId, participants: [sellerId, buyerId],
-      status: 'inquiry', price, lastOfferBy: null, offers: [], lastReadAt: {},
+      // Both people have already read these threads, so the Inbox dot starts off.
+      status: 'inquiry', price, lastOfferBy: null, offers: [],
+      lastReadAt: { [sellerId]: hoursAgo(start - lines.length * 0.2 - 0.1), [buyerId]: hoursAgo(start - lines.length * 0.2 - 0.1) },
       lastMessage: { text: lastText, senderId: lastSender, at: hoursAgo(start - lines.length * 0.2) },
       sellerDone: false, buyerDone: false, ratings: {}, createdAt: hoursAgo(start), updatedAt: hoursAgo(start - lines.length * 0.2),
     });
