@@ -21,14 +21,14 @@ const previewTiers = [
   { mmr: 2000 },
 ];
 
-export default function WelcomeScreen() {
+export default function HelpScreen() {
   const demo = useDemo();
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
 
   return <ScreenSafeArea style={styles.page}>
     {(fontsLoaded || fontError) && <>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={[styles.semibold, styles.title]}>Welcome, Maya</Text>
+        <Text accessibilityRole="header" style={[styles.semibold, styles.title]}>How SkillSwap works</Text>
         <View style={[styles.card, styles.credits]}>
           <View style={ui.row}>
             <Icon name="coins" size={22} />

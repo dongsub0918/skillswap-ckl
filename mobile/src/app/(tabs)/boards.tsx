@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, color, Field, Header, Screen, ui } from '@/components/PrototypeUI';
 import { CITY_FEED_ID, credits, postCountLabel } from '@/demo/data';
 import { useDemo } from '@/demo/DemoState';
+import { perksForMmr } from '@/domain/tiers';
 
 export default function BoardsScreen() {
   const demo = useDemo();
@@ -38,7 +39,7 @@ export default function BoardsScreen() {
         <Icon name="right" tint={color.muted} />
       </Pressable>)}
     </View> : <Text style={ui.text}>No topics match “{query.trim()}”.</Text>}
-    <Button label={demo.mmr >= 2000 ? 'Create a board' : 'Suggest a board'} secondary icon="plus"
-      onPress={() => router.push({ pathname: '/board/suggest', params: { name: query.trim() } })} />
+    {perksForMmr(demo.mmr).canCreateBoards && <Button label="Create a board" secondary icon="plus"
+      onPress={() => router.push({ pathname: '/board/suggest', params: { name: query.trim() } })} />}
   </Screen>;
 }

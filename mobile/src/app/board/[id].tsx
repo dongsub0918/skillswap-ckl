@@ -16,7 +16,7 @@ export default function BoardFeed() {
   const board = demo.boards.find(item => item.id === id);
   const title = cityFeed ? `Everything in ${demo.city}` : board?.name ?? 'Board';
   const posts = demo.postsForBoard(id);
-  if (tierFirst) posts.sort((a, b) => (b.author === 'maya' ? demo.mmr : people[b.author].mmr) - (a.author === 'maya' ? demo.mmr : people[a.author].mmr));
+  if (tierFirst) posts.sort((a, b) => (b.author === demo.me ? demo.mmr : people[b.author].mmr) - (a.author === demo.me ? demo.mmr : people[a.author].mmr));
   return <Screen bottom={<BoardsTabBar />} header={<Header title={title} back
     detail={cityFeed ? <Text style={ui.small}>{postCountLabel(posts.length)} across every topic</Text> : undefined} />} footer={<Button label={board ? `Post in ${board.name}` : 'Create a post'} icon="plus"
     onPress={() => router.push({ pathname: '/post/new', params: { topic: board?.id } })} />}>

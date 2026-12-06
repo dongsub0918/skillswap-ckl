@@ -16,7 +16,7 @@ export function PostCard({ post }: { post: Post }) {
     <Text style={styles.title}>{post.title}</Text>
     <View style={ui.row}><Icon name="coins" size={16} /><Text style={styles.price}>{credits(post.price)}</Text>
       {post.location !== 'Private' && <><Text style={styles.separator}>·</Text><Icon name={post.location === 'Remote' ? 'globe' : 'pin'} size={16} tint={color.muted} /><Text style={ui.small}>{post.location}</Text></>}</View>
-    <View style={ui.row}><Avatar name={author.name} size={24} /><Text style={ui.small}>{author.name}</Text><TierBadge mmr={post.author === 'maya' ? demo.mmr : author.mmr} /></View>
+    <View style={ui.row}><Avatar name={author.name} size={24} /><Text style={ui.small}>{author.name}</Text><TierBadge mmr={post.author === demo.me ? demo.mmr : author.mmr} /></View>
   </Pressable>;
 }
 

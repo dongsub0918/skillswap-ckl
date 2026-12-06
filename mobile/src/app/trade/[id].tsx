@@ -37,7 +37,7 @@ export default function TradeRoom() {
   const [review, setReview] = useState('');
   const [celebrate, setCelebrate] = useState(false);
   const post = demo.posts.find(item => item.id === id);
-  if (!post || post.author === 'maya') return <Screen header={<Header title="Trade unavailable" back />} />;
+  if (!post || post.author === demo.me) return <Screen header={<Header title="Trade unavailable" back />} />;
   const person = people[post.author];
   const payer = post.kind === 'Offer';
   const trade = demo.tradeFor(id);

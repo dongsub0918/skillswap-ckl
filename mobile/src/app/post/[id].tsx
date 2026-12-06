@@ -14,7 +14,7 @@ export default function PostDetail() {
   const post = demo.posts.find(item => item.id === id);
   if (!post) return <Screen header={<Header title="Post unavailable" back />} />;
   const author = people[post.author];
-  const own = post.author === 'maya';
+  const own = post.author === demo.me;
   const request = post.kind === 'Request';
 
   return <Screen bottom={<BoardsTabBar />} bodyStyle={{ padding: 20, gap: 12 }} footerStyle={{ paddingVertical: 12 }}

@@ -37,3 +37,31 @@ export function mmrDeltaForRating(stars: number): number {
 export function applyRating(mmr: number, stars: number): number {
   return Math.max(0, mmr + mmrDeltaForRating(stars));
 }
+
+// Tier privileges from the README perks table (examples to tune, not commitments).
+export type Perks = { postsPerDay: number; maxPrice: number; canCreateBoards: boolean };
+
+const PERKS: Record<TierId, Perks> = {
+  bronze: { postsPerDay: 1, maxPrice: 2, canCreateBoards: false },
+  silver: { postsPerDay: 2, maxPrice: 3, canCreateBoards: false },
+  gold: { postsPerDay: 3, maxPrice: 4, canCreateBoards: false },
+  platinum: { postsPerDay: 4, maxPrice: 5, canCreateBoards: false },
+  emerald: { postsPerDay: 5, maxPrice: 6, canCreateBoards: false },
+  diamond: { postsPerDay: 6, maxPrice: 8, canCreateBoards: true },
+  master: { postsPerDay: 8, maxPrice: 10, canCreateBoards: true },
+  grandmaster: { postsPerDay: 10, maxPrice: 12, canCreateBoards: true },
+  challenger: { postsPerDay: Infinity, maxPrice: Infinity, canCreateBoards: true },
+};
+
+export function perksForMmr(mmr: number): Perks {
+  return PERKS[tierForMmr(mmr).id];
+}
+
+/** The next tier up and how far through the current tier `mmr` is (0–1). Null next at the top. */
+export function tierProgress(mmr: number): { next: Tier | null; fraction: number } {
+  const index = TIERS.indexOf(tierForMmr(mmr));
+  const next = TIERS[index + 1] ?? null;
+  if (!next) return { next: null, fraction: 1 };
+  const min = TIERS[index].minMmr;
+  return { next, fraction: Math.min(1, Math.max(0, (mmr - min) / (next.minMmr - min))) };
+}
