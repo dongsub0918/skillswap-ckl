@@ -40,6 +40,6 @@ export default function BoardsScreen() {
       </Pressable>)}
     </View> : <Text style={ui.text}>No topics match “{query.trim()}”.</Text>}
     {perksForMmr(app.mmr).canCreateBoards && <Button label="Create a board" secondary icon="plus"
-      onPress={() => router.push({ pathname: '/board/suggest', params: { name: query.trim() } })} />}
+      onPress={() => router.push({ pathname: '/board/create', params: { name: query.trim() } })} />}
   </Screen>;
 }
