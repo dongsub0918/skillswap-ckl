@@ -321,7 +321,7 @@ skillswap-ckl/
 ├── firebase/
 │   ├── firestore.rules        ← THE server: all authorization + credit invariants
 │   ├── firestore.indexes.json
-│   └── seed/                  ← (Phase 1) firebase-admin seed script + demo personas
+│   └── seed.mjs               ← firebase-admin seed script (`npm run seed`): personas, boards, posts, chats
 └── mobile/                    ← Expo app
     ├── app.json               ← name "SkillSwap", scheme "skillswap"
     ├── .env.example
@@ -330,9 +330,8 @@ skillswap-ckl/
         ├── app/               ← routes only (expo-router)
         ├── components/        ← TierBadge, PostCard, CreditPill, RatingStars, ChatBubble, OfferCard, …
         ├── domain/            ← pure TS: tiers/MMR, perks, board slugs, trade state machine
-        ├── services/          ← the only Firebase importers
-        ├── hooks/             ← useCurrentUser, usePosts, useTrade, useMessages, useInbox, …
-        ├── lib/firebase.ts    ← app/auth/db init
+        ├── services/          ← the only Firebase importers (firebase.ts = app/auth/db init)
+        ├── hooks/             ← useSubscription, useCommunity, useMessages (onSnapshot wrappers)
         └── theme/             ← Paper theme (large type for presenting)
 ```
 
@@ -369,10 +368,12 @@ npm install          # installs root tools, then mobile/ deps via postinstall
 
 ```sh
 cp mobile/.env.example mobile/.env
-# paste the six EXPO_PUBLIC_FIREBASE_* values + demo password
+# paste the six EXPO_PUBLIC_FIREBASE_* values + EXPO_PUBLIC_DEMO_PASSWORD
 ```
 
-These values identify the project; they are **not secrets**. Security comes from `firebase/firestore.rules`. Never put service-account keys in `mobile/.env`.
+`EXPO_PUBLIC_DEMO_PASSWORD` is the shared password of every demo account (`<persona>@skillswap.demo`). The seed script creates the accounts with it and the app signs in with it, so everyone on the team must use the **same** value. Get it from a teammate privately; don't post it in the repo or chat.
+
+The Firebase values identify the project; they are **not secrets**. Security comes from `firebase/firestore.rules`. Never put service-account keys in `mobile/.env`.
 
 ### 4. Run
 
@@ -386,9 +387,20 @@ npm run verify       # lint + typecheck + tests
 
 **Two personas side by side.** Run `demo:maya` and `demo:jonah` in two terminals. In each one, press **Shift+i** and pick a *different* simulator (for example an iPhone and an iPhone Pro), or press **w** in Jonah's terminal to use a browser tab instead. Each simulator runs its own copy of Expo Go and connects to its own server, so each one is a different user.
 
-### 5. Seed demo data *(Phase 1, not built yet)*
+### 5. Seed demo data
 
-`npm run seed` will create the demo personas (Maya, Jonah, Priya, …), the 8 city boards and 8 topic boards, ~25 posts spread across cities (mostly Ann Arbor and Ypsilanti, plus a few Remote), and one finished trade history so the app looks alive. It will run against the emulator by default and against the real project with `--prod` (needs a service-account JSON, which is gitignored).
+```sh
+npm run seed
+```
+
+This **wipes** `users`, `boards`, `posts`, `trades` and `ledger` in the project named in `.firebaserc`, then writes the demo world: 9 personas with sign-in accounts (Maya, Jonah, Priya, Dana, Lena, Sam, Omar, Grace, Rosa), 8 city boards, 8 topic boards, 23 posts (mostly Ann Arbor and Ypsilanti, plus a few Remote) and 2 open conversations. Run it again any time to reset before a rehearsal.
+
+It needs two files that are never committed:
+
+- `firebase/service-account.json`: Firebase Console → Project settings → Service accounts → **Generate new private key**.
+- `mobile/.env` with `EXPO_PUBLIC_DEMO_PASSWORD` (at least 6 characters).
+
+The script refuses to run if the service account belongs to a different project than `.firebaserc`.
 
 ---
 
@@ -458,9 +470,20 @@ Required composite indexes (added to `firestore.indexes.json` as queries land): 
 
 ## Trust model (Spark plan, no server)
 
-We chose **not** to use Cloud Functions, which require the paid Blaze plan. All money-like logic therefore runs as **client-side Firestore transactions**, and **`firestore.rules` is the only thing that can refuse a cheating client.** The rules must check the invariants, not just ownership:
+We chose **not** to use Cloud Functions, which require the paid Blaze plan. All money-like logic therefore runs as **client-side Firestore transactions** (`mobile/src/services/trades.ts`), and **`firestore.rules` is the only thing that can refuse a cheating client.**
 
-| Invariant | How the rules enforce it |
+**What is deployed now (simple rules, chosen for the demo):**
+
+- Every read needs a signed-in user. Ledger entries are readable only by their owner.
+- You edit only your own profile and posts. Another member's user doc can change only in `credits`, `escrowed`, `mmr`, `ratingSum` and `ratingCount`, which is what trade transactions move.
+- Chats are private: only the two participants can read or update a trade and its messages, messages must carry your own `senderId` (or be the thread's `disclaimer`), and messages are never edited or deleted.
+- Only Diamond+ (MMR ≥ 2000) can create a topic board, with a 3–30 character name. A board that already exists can't be overwritten. Existing boards accept only the `postCount`/`lastPostAt` bump.
+
+The money math (escrow amounts, payouts, MMR deltas, one rating per side) is checked inside the client transactions, not yet by the rules. A modified client could break it.
+
+**Future hardening:** the stricter invariants below.
+
+| Invariant | How the rules would enforce it |
 |---|---|
 | You can only spend your own credits | `users/{uid}.credits` may decrease only when `uid == auth.uid` **and** `getAfter(trade).status == 'accepted'` with a matching price |
 | Seller gets paid exactly the escrowed price | A seller's credits may increase by exactly `trade.price` only in the same write that flips the trade to `completed` |
