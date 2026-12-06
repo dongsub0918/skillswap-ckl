@@ -43,6 +43,6 @@ export default function ProfileScreen() {
           <Text style={[ui.label, { color: entry.amount > 0 ? color.teal : color.red }]}>{entry.amount > 0 ? '+' : ''}{entry.amount}</Text>
         </View>)}
     </View>
-    <Button label="View welcome screen" secondary onPress={() => router.push('/welcome')} />
+    <Button label="Help" secondary icon="info" onPress={() => router.push('/help')} />
   </Screen>;
 }
