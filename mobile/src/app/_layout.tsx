@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider } from 'react-native-paper';
 
-import { DemoProvider } from '@/demo/DemoState';
+import { AppProvider } from '@/state/AppState';
 import { theme } from '@/theme';
 
 export default function RootLayout() {
@@ -12,10 +12,10 @@ export default function RootLayout() {
 
   return (
     <PaperProvider theme={theme}>
-      <DemoProvider>
+      <AppProvider>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }} />
-      </DemoProvider>
+      </AppProvider>
     </PaperProvider>
   );
 }

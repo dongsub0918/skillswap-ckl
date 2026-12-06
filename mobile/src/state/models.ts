@@ -1,7 +1,7 @@
 import type { IconName } from '@/components/Icon';
 
 // UI-facing shapes and labels. The data itself now lives in Firestore (seeded by `npm run seed`)
-// and is mapped into these shapes by DemoState.
+// and is mapped into these shapes by AppState.
 
 export const CITY_FEED_ID = 'city-feed';
 
@@ -17,13 +17,3 @@ export type Person = { name: string; mmr: number; rating: string; swaps: number;
 
 /** `location` is a city name, 'Remote', or 'Private' (not disclosed). `author` is a uid. */
 export type Post = { id: string; topic: string; kind: 'Offer' | 'Request'; title: string; description: string; price: number; location: string; author: string; ageLabel?: string };
-
-export type ProfileReview = { author: string; mmr: number; stars: number; text: string };
-
-// Still static sample reviews; real reviews from trade ratings are not wired up yet.
-export const profileReviews: Partial<Record<string, readonly ProfileReview[]>> = {
-  jonah: [
-    { author: 'Maya', mmr: 1140, stars: 5, text: 'Explained every step. My bike rides like new.' },
-    { author: 'Sam', mmr: 1150, stars: 5, text: 'Patient, on time, and brought spare brake pads.' },
-  ],
-};

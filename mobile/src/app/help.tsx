@@ -4,26 +4,20 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Button, color, Field, ScreenSafeArea, TierBadge, ui } from '@/components/PrototypeUI';
-import { useDemo } from '@/demo/DemoState';
+import { TIERS, tierForMmr } from '@/domain/tiers';
+import { useApp } from '@/state/AppState';
 
 const steps = [
-  'Help someone: answer a request, or post a skill you can share',
-  'Meet up or call, both mark done, and you earn the credits',
-  "Spend them on someone else's skill",
-];
-
-const previewTiers = [
-  { mmr: 0, label: 'Bronze · you' },
-  { mmr: 800 },
-  { mmr: 1100 },
-  { mmr: 1400 },
-  { mmr: 1700 },
-  { mmr: 2000 },
+  'Find a skill on a board, or answer someone’s request',
+  'Chat and agree on a price. Locking in holds the credits',
+  'Meet up or call. When you both mark done, the credits move',
+  'Rate each other. Good ratings raise your reputation',
 ];
 
 export default function HelpScreen() {
-  const demo = useDemo();
+  const app = useApp();
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  const myTier = tierForMmr(app.mmr);
 
   return <ScreenSafeArea style={styles.page}>
     {(fontsLoaded || fontError) && <>
@@ -32,13 +26,13 @@ export default function HelpScreen() {
         <View style={[styles.card, styles.credits]}>
           <View style={ui.row}>
             <Icon name="coins" size={22} />
-            <Text style={[styles.semibold, styles.creditTitle]}>You start with 0 credits</Text>
+            <Text style={[styles.semibold, styles.creditTitle]}>Credits are hours of help</Text>
           </View>
           <Text style={[styles.regular, styles.small, styles.creditCopy]}>
-            Earn credits by helping a neighbor, then spend them on anyone&apos;s skill. 1 credit is about 1 hour of help.
+            1 credit is about 1 hour of help. Everyone starts at 0, so you earn credits by helping a neighbor before you spend them on someone else&apos;s skill.
           </Text>
         </View>
-        <Text style={[styles.semibold, styles.small]}>How to get started</Text>
+        <Text style={[styles.semibold, styles.small]}>How a swap works</Text>
         <View style={styles.steps}>
           {steps.map((step, index) => <View key={step} style={styles.step}>
             <View style={[ui.center, styles.stepNumber]}><Text style={[styles.semibold, styles.numberText]}>{index + 1}</Text></View>
@@ -51,22 +45,18 @@ export default function HelpScreen() {
             <Text style={styles.semibold}>Reputation and tiers</Text>
           </View>
           <Text style={[styles.regular, styles.small]}>
-            Good ratings raise your reputation. Higher tiers unlock more posts a day, higher prices, and creating boards.
+            Every trade ends with both people rating each other. Five stars adds 50 reputation and one star takes 50 away. Higher tiers unlock more posts a day, higher prices, and, from Diamond, creating boards.
           </Text>
           <View style={styles.tiers}>
-            {previewTiers.map(tier => <TierBadge key={tier.mmr} {...tier} />)}
-            <Text style={[styles.medium, styles.badgeText, styles.moreTiers]}>and up</Text>
+            {TIERS.map(tier => <TierBadge key={tier.id} mmr={tier.minMmr} label={tier.id === myTier.id ? `${tier.label} · you` : undefined} />)}
           </View>
         </View>
-        <Field label="Your city (typed, never tracked)" icon="pin" value={demo.homeCity} autoCapitalize="words" returnKeyType="done"
+        <Field label="Your home city (typed, never tracked)" icon="pin" value={app.homeCity} autoCapitalize="words" returnKeyType="done"
           labelStyle={[styles.medium, styles.small, styles.creditCopy]} frameStyle={styles.cityField}
           iconStyle={{ left: 15 }} style={[styles.regular, styles.cityInput]}
-          onChangeText={value => { demo.setHomeCity(value); demo.setCity(value); }} />
+          onChangeText={value => { app.setHomeCity(value); app.setCity(value); }} />
         <View style={styles.spacer} />
-        <Button label="Browse skills near you" style={styles.action} labelStyle={styles.buttonText}
-          onPress={() => router.replace('/(tabs)/boards')} />
-        <Button label="Post a skill you can share" secondary style={[styles.action, styles.secondary]}
-          labelStyle={[styles.buttonText, styles.secondaryText]} onPress={() => router.push('/post/new')} />
+        <Button label="Got it" style={styles.action} labelStyle={styles.buttonText} onPress={() => router.back()} />
       </ScrollView>
     </>}
   </ScreenSafeArea>;
@@ -90,13 +80,9 @@ const styles = StyleSheet.create({
   numberText: { color: color.white, fontSize: 14, lineHeight: 20 },
   reputation: { backgroundColor: color.white, borderColor: '#E5E5E5', gap: 8, boxShadow: '0 1px 2px #0000000d' },
   tiers: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 6, paddingTop: 4 },
-  badgeText: { fontSize: 12, lineHeight: 18 },
-  moreTiers: { color: '#737373' },
   cityField: { borderColor: '#D4D4D4', boxShadow: '0 1px 2px #0000000d' },
   cityInput: { paddingLeft: 42, paddingVertical: 8 },
   spacer: { flexGrow: 1, minHeight: 1 },
   action: { paddingHorizontal: 16, paddingVertical: 9 },
-  secondary: { borderColor: '#D4D4D4' },
   buttonText: { fontFamily: 'Inter_600SemiBold', fontWeight: 'normal' },
-  secondaryText: { color: '#1F2937' },
 });

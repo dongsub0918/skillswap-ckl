@@ -2,12 +2,12 @@ import { Icon } from '@/components/Icon';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar, color, Pill, TierBadge, ui } from '@/components/PrototypeUI';
-import { credits, type Post } from '@/demo/data';
-import { useDemo } from '@/demo/DemoState';
+import { credits, type Post } from '@/state/models';
+import { useApp } from '@/state/AppState';
 
 export function PostCard({ post }: { post: Post }) {
-  const demo = useDemo();
-  const author = demo.person(post.author);
+  const app = useApp();
+  const author = app.person(post.author);
   return <Pressable accessibilityRole="button" style={[ui.card, styles.card]} onPress={() => router.push({ pathname: '/post/[id]', params: { id: post.id } })}>
     <View style={ui.split}>
       <Pill label={post.kind} background={post.kind === 'Request' ? color.yellow : color.mint} foreground={post.kind === 'Request' ? color.ink : color.teal} />

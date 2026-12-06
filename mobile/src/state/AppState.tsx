@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Text, View } from 'react-native';
 
 import { isIconName } from '@/components/Icon';
+import { perksForMmr, postsLeftToday } from '@/domain/tiers';
 import { otherParticipant, relativeAge, viewFor, type TradeView } from '@/domain/trade';
 import { useCommunity } from '@/hooks/useCommunity';
 import { signInAsPersona } from '@/services/auth';
@@ -10,10 +11,9 @@ import * as postService from '@/services/posts';
 import * as tradeService from '@/services/trades';
 import { setHomeCity as saveHomeCity } from '@/services/users';
 
-import { CITY_FEED_ID, DEMO_USER, type Person, type Post, type TopicBoard } from './data';
+import { CITY_FEED_ID, DEMO_USER, type Person, type Post, type TopicBoard } from './models';
 
 // App-wide state, backed by live Firestore listeners (see hooks/useCommunity).
-// The folder and hook names are left over from the in-memory prototype; screens use `useDemo()`.
 
 export type UiTrade = {
   id: string;
@@ -32,7 +32,6 @@ function useAppState(uid: string) {
   const [cityChoice, setCity] = useState<string | null>(null);
   const [remote, setRemote] = useState(true);
   const [typedHomeCity, setTypedHomeCity] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
 
   const cityBoards = useMemo(() => community.boards.filter(board => board.kind === 'city')
     .sort((a, b) => a.name.localeCompare(b.name)), [community.boards]);
@@ -87,8 +86,9 @@ function useAppState(uid: string) {
     .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0))
     .map(entry => {
       const name = entry.counterpartId ? people[entry.counterpartId]?.name ?? 'a member' : '';
-      const title = { grant: 'Starter grant', escrow: `Paid ${name}`, release: `Earned from ${name}`, refund: `Refund from ${name}` }[entry.kind];
-      return { id: entry.id, title, post: entry.postTitle ?? 'Welcome to SkillSwap', amount: entry.amount };
+      const title = { escrow: `Paid ${name}`, release: `Earned from ${name}`, refund: `Refund from ${name}` }[entry.kind];
+      const when = entry.createdAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return { id: entry.id, title, post: [entry.postTitle, when].filter(Boolean).join(' · '), amount: entry.amount };
     }), [community.ledger, people]);
 
   function postsForBoard(boardId: string) {
@@ -148,6 +148,9 @@ function useAppState(uid: string) {
     available: meUser?.credits ?? 0,
     held: meUser?.escrowed ?? 0,
     history,
+    /** How many more posts the tier's daily cap allows today. */
+    postsLeftToday: postsLeftToday(community.posts.filter(post => post.authorId === uid).map(post => post.createdAt),
+      perksForMmr(meUser?.mmr ?? 0).postsPerDay),
     trades,
     tradeFor: (id: string) => trades.find(trade => trade.id === id),
     openTrade,
@@ -157,14 +160,13 @@ function useAppState(uid: string) {
     markDone: (tradeId: string) => tradeService.markDone(tradeId, uid),
     cancelTrade: (tradeId: string) => tradeService.cancelTrade(tradeId, uid),
     rateTrade: (tradeId: string, stars: number, comment: string) => tradeService.rateTrade(tradeId, uid, stars, comment),
-    suggestions, setSuggestions,
     loaded: community.loaded && Boolean(meUser),
     error: community.error,
   };
 }
 
 type AppState = ReturnType<typeof useAppState>;
-const DemoContext = createContext<AppState | null>(null);
+const AppContext = createContext<AppState | null>(null);
 
 function Message({ text }: { text: string }) {
   return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
@@ -176,11 +178,11 @@ function SignedInProvider({ uid, children }: { uid: string; children: ReactNode 
   const state = useAppState(uid);
   if (state.error) return <Message text={`Couldn’t load SkillSwap data: ${state.error.message}`} />;
   if (!state.loaded) return <Message text="Loading SkillSwap…" />;
-  return <DemoContext.Provider value={state}>{children}</DemoContext.Provider>;
+  return <AppContext.Provider value={state}>{children}</AppContext.Provider>;
 }
 
 /** Signs this device in as its demo persona, then provides live app state to every screen. */
-export function DemoProvider({ children }: { children: ReactNode }) {
+export function AppProvider({ children }: { children: ReactNode }) {
   const [uid, setUid] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -193,8 +195,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   return <SignedInProvider uid={uid}>{children}</SignedInProvider>;
 }
 
-export function useDemo() {
-  const state = useContext(DemoContext);
-  if (!state) throw new Error('DemoProvider is missing');
+export function useApp() {
+  const state = useContext(AppContext);
+  if (!state) throw new Error('AppProvider is missing');
   return state;
 }

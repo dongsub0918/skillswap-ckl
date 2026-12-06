@@ -7,8 +7,8 @@ import { useCallback, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Button, color, Field, Header, Screen, ScreenSafeArea, StatusPill, TierBadge, TradeStatusPill, ui } from '@/components/PrototypeUI';
-import { credits } from '@/demo/data';
-import { useDemo } from '@/demo/DemoState';
+import { credits } from '@/state/models';
+import { useApp } from '@/state/AppState';
 import { tierForMmr, TIERS } from '@/domain/tiers';
 import { useMessages } from '@/hooks/useMessages';
 
@@ -21,7 +21,7 @@ function showError(reason: unknown) {
 
 export default function TradeRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const demo = useDemo();
+  const app = useApp();
   const [draft, setDraft] = useState('');
   const [sheet, setSheet] = useState<Sheet>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -35,21 +35,22 @@ export default function TradeRoom() {
   const [reported, setReported] = useState(false);
   const [celebrated, setCelebrated] = useState(false);
   const { value: chat } = useMessages(id ?? null);
-  const trade = demo.tradeFor(id);
+  const trade = app.tradeFor(id);
   if (!trade) return <Screen header={<Header title="Trade unavailable" back />} />;
-  const person = demo.person(trade.otherId);
+  const person = app.person(trade.otherId);
   const payer = trade.payer;
   const price = trade.price;
   const status = reported && ['Locked in', 'Waiting'].includes(trade.status) ? 'In review' : trade.status;
-  const insufficient = payer && demo.available < price;
+  const insufficient = payer && app.available < price;
   const ratingRequired = status === 'Completed';
   const otherDone = trade.raw.sellerId === trade.otherId ? trade.raw.sellerDone : trade.raw.buyerDone;
   const theirRating = trade.raw.ratings[trade.otherId];
   const messages = chat.filter(message => message.type !== 'disclaimer')
-    .map(message => ({ id: message.id, text: message.text, mine: message.senderId === demo.me }));
-  // Their rating moved my MMR by (stars - 3) * 25. If that crossed into a higher tier, celebrate once.
-  const mmrBefore = theirRating ? demo.mmr - (theirRating.stars - 3) * 25 : demo.mmr;
-  const tieredUp = status === 'Rated' && TIERS.indexOf(tierForMmr(demo.mmr)) > TIERS.indexOf(tierForMmr(mmrBefore));
+    .map(message => ({ id: message.id, text: message.text, mine: message.senderId === app.me }));
+  // Their rating stored my MMR before and after it. If that crossed into a higher tier, celebrate once.
+  const mmrBefore = theirRating?.mmrBefore ?? app.mmr;
+  const mmrAfter = theirRating?.mmrAfter ?? app.mmr;
+  const tieredUp = status === 'Rated' && TIERS.indexOf(tierForMmr(mmrAfter)) > TIERS.indexOf(tierForMmr(mmrBefore));
 
   function run(action: () => Promise<unknown>, after?: () => void) {
     setBusy(true);
@@ -58,10 +59,11 @@ export default function TradeRoom() {
 
   function lockIn() {
     if (status !== 'Chatting' || insufficient) return;
-    run(() => demo.lockIn(id), () => setSheet(null));
+    run(() => app.lockIn(id), () => setSheet(null));
   }
 
-  if (tieredUp && !celebrated) return <TierUpCelebration ratedBy={person.name}
+  if (tieredUp && theirRating && !celebrated) return <TierUpCelebration ratedBy={person.name}
+    stars={theirRating.stars} mmrBefore={mmrBefore} mmrAfter={mmrAfter}
     onContinue={() => { setCelebrated(true); router.replace('/(tabs)/profile'); }} />;
 
   return <ScreenSafeArea>
@@ -78,17 +80,17 @@ export default function TradeRoom() {
       {status === 'Chatting' && <View style={[ui.card, ui.mint]}>
         <View style={ui.row}><Icon name="coins" /><Text style={[ui.heading, ui.grow]}>{payer ? `${person.name}’s price: ` : 'You’d earn '}{credits(price)}</Text></View>
         <Text style={ui.small}>{payer ? 'Locking in holds your credits until you both mark done.' : `${person.name} locks in the credits before you start.`}</Text>
-        {insufficient && <Text style={ui.small}>You have {credits(demo.available)} available. Find a request on Boards to earn more.</Text>}
+        {insufficient && <Text style={ui.small}>You have {credits(app.available)} available. Find a request on Boards to earn more.</Text>}
         {payer ? <Button label={`Lock in ${credits(price)}`} disabled={insufficient || busy} onPress={() => setSheet('confirm')} />
           : <Text style={ui.small}>Waiting for {person.name} to lock in.</Text>}
         <Button label="Suggest a different price" secondary onPress={() => { setProposed(String(price)); setSheet('price'); }} />
       </View>}
       {status === 'Locked in' && <View style={[ui.card, ui.mint]}>
         <View style={ui.row}><Icon name="lock" /><Text style={[ui.heading, ui.grow]}>Locked in: {credits(price)} held</Text></View>
-        <Text style={ui.small}>{payer ? `Your balance: ${demo.available} available · ${demo.held} held` : `${credits(price)} held for you`}</Text>
+        <Text style={ui.small}>{payer ? `Your balance: ${app.available} available · ${app.held} held` : `${credits(price)} held for you`}</Text>
         <Text style={ui.small}>Both of you mark done, then {payer ? person.name : 'you'} get {credits(price)}.</Text>
         {otherDone && <Text style={ui.small}>{person.name} marked done.</Text>}
-        <Button label="Mark done" disabled={busy} onPress={() => run(() => demo.markDone(id))} />
+        <Button label="Mark done" disabled={busy} onPress={() => run(() => app.markDone(id))} />
         <View style={ui.split}><Text style={ui.link} onPress={() => setSheet('report')}>Report a problem</Text>
           <Text style={ui.link} onPress={() => setSheet('cancel')}>Cancel trade</Text></View>
       </View>}
@@ -101,14 +103,14 @@ export default function TradeRoom() {
       {status === 'Rated' && <View style={ui.card}>
         <View style={ui.row}><Icon name="checkc" /><Text style={ui.heading}>Trade complete</Text></View>
         <Text style={ui.text}>{payer ? 'You paid' : 'You earned'} {credits(price)}.</Text>
-        <Text style={ui.small}>Your balance: {demo.available} available · {demo.held} held</Text>
+        <Text style={ui.small}>Your balance: {app.available} available · {app.held} held</Text>
         {!theirRating && <Text style={ui.small}>Waiting for {person.name}’s rating.</Text>}
       </View>}
       {status === 'Cancelled' && <Text style={[ui.card, ui.label]}>Trade cancelled. Credits returned to the payer.</Text>}
       {status === 'In review' && <Text style={[ui.card, ui.notice, ui.text]}>Report saved for this demo. Credits remain held.</Text>}
     </ScrollView>
     {['Chatting', 'Locked in', 'Waiting'].includes(status) && <MessageBar recipient={person.name} draft={draft} onChange={setDraft}
-      onSend={() => { const text = draft.trim(); if (!text) return; setDraft(''); demo.sendMessage(id, text).catch(showError); }} />}
+      onSend={() => { const text = draft.trim(); if (!text) return; setDraft(''); app.sendMessage(id, text).catch(showError); }} />}
     <TradeSheet visible={sheet !== null || ratingRequired} dismissible={!ratingRequired} onDismiss={closeSheet}>
       {dismiss => <>
         {sheet === 'confirm' && <>
@@ -118,7 +120,7 @@ export default function TradeRoom() {
             <View style={ui.split}><Text style={ui.small}>Skill</Text><Text style={ui.label}>{trade.postTitle}</Text></View>
             <View style={ui.split}><Text style={ui.small}>You pay</Text><Text style={ui.label}>{credits(price)}</Text></View>
             <View style={ui.split}><Text style={ui.small}>{person.name} earns</Text><Text style={ui.label}>{credits(price)}</Text></View>
-            <View style={ui.split}><Text style={ui.small}>Your balance</Text><Text style={ui.label}>{demo.available} → {demo.available - price} available, {demo.held + price} held</Text></View>
+            <View style={ui.split}><Text style={ui.small}>Your balance</Text><Text style={ui.label}>{app.available} → {app.available - price} available, {app.held + price} held</Text></View>
           </View>
           <View style={ui.row}><Icon name="info" size={16} tint={color.muted} /><Text style={[ui.small, ui.grow]}>If you cancel before either person marks done, your credits are returned.</Text></View>
           <Button label={`Lock in ${credits(price)}`} disabled={insufficient} onPress={lockIn} />
@@ -128,12 +130,12 @@ export default function TradeRoom() {
           <Field label="Credits" keyboardType="number-pad" value={proposed} onChangeText={setProposed} maxLength={2}
             error={proposed !== '' && !validPrice ? 'Enter a whole number greater than zero.' : undefined} />
           <Button label="Send price" disabled={!validPrice || busy}
-            onPress={() => run(() => demo.proposePrice(id, Number(proposed)), () => setSheet(null))} />
+            onPress={() => run(() => app.proposePrice(id, Number(proposed)), () => setSheet(null))} />
         </>}
         {sheet === 'cancel' && <>
           <Text style={ui.title}>Cancel this trade?</Text>
           <Text style={ui.text}>The held credits will return to the payer.</Text>
-          <Button label="Cancel trade and refund" disabled={busy} onPress={() => run(() => demo.cancelTrade(id), () => setSheet(null))} />
+          <Button label="Cancel trade and refund" disabled={busy} onPress={() => run(() => app.cancelTrade(id), () => setSheet(null))} />
         </>}
         {sheet === 'report' && <>
           <Header title="Report a problem" back onBack={dismiss}
@@ -149,7 +151,7 @@ export default function TradeRoom() {
         {ratingRequired && <>
           <View style={[ui.center, { gap: 8 }]}>
             <Text style={ui.heading}>{payer ? `You paid ${credits(price)}` : `You earned ${credits(price)}`}</Text>
-            <Text style={ui.small}>Balance: {demo.available} available · {demo.held} held</Text>
+            <Text style={ui.small}>Balance: {app.available} available · {app.held} held</Text>
             <Avatar name={person.name} size={56} />
             <Text style={ui.title}>Rate {person.name}</Text>
             <Text style={ui.text}>How was your swap?</Text>
@@ -160,7 +162,7 @@ export default function TradeRoom() {
               <Icon name="star" size={32} tint={value <= stars ? color.gold : '#C2C8CF'} />
             </Pressable>)}</View>
           <Field label="Comment (optional)" value={review} onChangeText={setReview} multiline />
-          <Button label="Submit rating" disabled={!stars || busy} onPress={() => run(() => demo.rateTrade(id, stars, review.trim()))} />
+          <Button label="Submit rating" disabled={!stars || busy} onPress={() => run(() => app.rateTrade(id, stars, review.trim()))} />
         </>}
       </>}
     </TradeSheet>
