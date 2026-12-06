@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, ScrollView, StyleSheet, 
 
 import { Icon } from '@/components/Icon';
 import { Button, color, ScreenSafeArea, TierBadge, ui } from '@/components/PrototypeUI';
+import { perksForMmr, tierForMmr } from '@/domain/tiers';
 
 const confetti = [
   { x: 36, angle: 0, color: '#D4A017' },
@@ -71,25 +72,36 @@ function Confetti() {
   </View>;
 }
 
-export function TierUpCelebration({ ratedBy, onContinue }: { ratedBy: string; onContinue: () => void }) {
+type Props = { ratedBy: string; stars: number; mmrBefore: number; mmrAfter: number; onContinue: () => void };
+
+const perkText = (mmr: number) => {
+  const perks = perksForMmr(mmr);
+  const posts = Number.isFinite(perks.postsPerDay) ? `${perks.postsPerDay} posts a day` : 'Unlimited posts';
+  const price = Number.isFinite(perks.maxPrice) ? `prices up to ${perks.maxPrice} credits` : 'any price';
+  return [posts, price, perks.canCreateBoards && 'create boards'].filter(Boolean).join(', ');
+};
+
+export function TierUpCelebration({ ratedBy, stars, mmrBefore, mmrAfter, onContinue }: Props) {
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_600SemiBold });
+  const tier = tierForMmr(mmrAfter);
+  const format = (mmr: number) => mmr.toLocaleString('en-US');
 
   return <ScreenSafeArea style={styles.page}>
     {(fontsLoaded || fontError) && <>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[ui.center, styles.medal]} testID="tier-medal"><Icon name="tierTrophy" size={52} tint={color.white} /></View>
+        <View style={[ui.center, styles.medal, { backgroundColor: tier.color }]} testID="tier-medal"><Icon name="tierTrophy" size={52} tint={color.white} /></View>
         <Text style={[styles.semibold, styles.eyebrow]}>TIER UP</Text>
-        <Text accessibilityRole="header" style={[styles.semibold, styles.title]}>You reached Gold</Text>
+        <Text accessibilityRole="header" style={[styles.semibold, styles.title]}>You reached {tier.label}</Text>
         <View style={[ui.row, styles.tierRow]}>
-          <TierBadge mmr={1090} />
+          <TierBadge mmr={mmrBefore} />
           <Icon name="arrow" tint={color.muted} />
-          <TierBadge mmr={1140} />
+          <TierBadge mmr={mmrAfter} />
         </View>
-        <Text style={[styles.semibold, styles.reputation]}>Reputation 1,090 → 1,140</Text>
-        <Text style={[styles.regular, styles.description]}>{ratedBy} rated you 5 stars too, and that pushed you over.</Text>
+        <Text style={[styles.semibold, styles.reputation]}>Reputation {format(mmrBefore)} → {format(mmrAfter)}</Text>
+        <Text style={[styles.regular, styles.description]}>{ratedBy} rated you {stars} star{stars === 1 ? '' : 's'}, and that pushed you over.</Text>
         <View style={styles.perk}>
           <View style={ui.row}><Icon name="checkc" /><Text style={styles.semibold}>Perk unlocked</Text></View>
-          <Text style={[styles.regular, styles.perkDescription]}>3 posts a day, prices up to 4 credits</Text>
+          <Text style={[styles.regular, styles.perkDescription]}>{perkText(mmrAfter)}</Text>
         </View>
         <Button label="Continue" style={styles.continueButton} labelStyle={styles.buttonText} onPress={onContinue} />
       </ScrollView>

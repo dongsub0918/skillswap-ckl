@@ -47,9 +47,10 @@ export default function TradeRoom() {
   const theirRating = trade.raw.ratings[trade.otherId];
   const messages = chat.filter(message => message.type !== 'disclaimer')
     .map(message => ({ id: message.id, text: message.text, mine: message.senderId === app.me }));
-  // Their rating moved my MMR by (stars - 3) * 25. If that crossed into a higher tier, celebrate once.
-  const mmrBefore = theirRating ? app.mmr - (theirRating.stars - 3) * 25 : app.mmr;
-  const tieredUp = status === 'Rated' && TIERS.indexOf(tierForMmr(app.mmr)) > TIERS.indexOf(tierForMmr(mmrBefore));
+  // Their rating stored my MMR before and after it. If that crossed into a higher tier, celebrate once.
+  const mmrBefore = theirRating?.mmrBefore ?? app.mmr;
+  const mmrAfter = theirRating?.mmrAfter ?? app.mmr;
+  const tieredUp = status === 'Rated' && TIERS.indexOf(tierForMmr(mmrAfter)) > TIERS.indexOf(tierForMmr(mmrBefore));
 
   function run(action: () => Promise<unknown>, after?: () => void) {
     setBusy(true);
@@ -61,7 +62,8 @@ export default function TradeRoom() {
     run(() => app.lockIn(id), () => setSheet(null));
   }
 
-  if (tieredUp && !celebrated) return <TierUpCelebration ratedBy={person.name}
+  if (tieredUp && theirRating && !celebrated) return <TierUpCelebration ratedBy={person.name}
+    stars={theirRating.stars} mmrBefore={mmrBefore} mmrAfter={mmrAfter}
     onContinue={() => { setCelebrated(true); router.replace('/(tabs)/profile'); }} />;
 
   return <ScreenSafeArea>
